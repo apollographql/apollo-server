@@ -285,6 +285,49 @@ Object.keys(schemes).forEach((schemeName) => {
       }
     });
 
+    // Regression test for #8222. Node can emit a response's 'finish' after its
+    // socket's 'close': `res.end()` with no data on a response whose headers
+    // were already sent emits 'finish' on the next tick even if the socket is
+    // gone. The 'finish' handler used to re-insert the socket into the map
+    // after the 'close' listener had removed it, leaking it forever.
+    it('with responses that finish after their socket closed', async () => {
+      const ended: Promise<void>[] = [];
+      const server = scheme.server((req, res) => {
+        res.writeHead(200, { 'content-length': 5 });
+        res.write('hello');
+        // Like a server-side timeout would.
+        setTimeout(() => req.socket.destroy(), 50);
+        ended.push(
+          new Promise<void>((resolve) =>
+            setTimeout(() => {
+              res.end();
+              resolve();
+            }, 150),
+          ),
+        );
+      });
+      const stopper = new Stopper(server);
+      server.listen(0);
+      const p = port(server);
+      await a.event(server, 'listening');
+      const responses = await Promise.all(
+        [1, 2, 3].map(() =>
+          request(`${schemeName}://localhost:${p}`).agent(
+            scheme.agent({ keepAlive: true }),
+          ),
+        ),
+      );
+      for (const r of responses) {
+        expect(await r.text()).toBe('hello');
+      }
+      await Promise.all(ended);
+      // Every socket has closed and every response has finished; nothing may
+      // still be tracked.
+      expect(stopper['requestCountPerSocket'].size).toBe(0);
+      const gracefully = await stopper.stop(AbortSignal.timeout(5000));
+      expect(gracefully).toBe(true);
+    });
+
     it('with requests in-flight', async () => {
       const barriers: Record<string, Resolvable<void>> = {
         b250: resolvable(),
