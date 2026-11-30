@@ -343,6 +343,8 @@ This feature can prevent certain `GET` requests from executing GraphQL operation
 
 If your server has clients that send `GET` requests and those clients **aren't** one of Apollo's client libraries (Web, iOS, Kotlin), you might need to modify the configuration of those clients to use this feature. For more details, see [the CSRF prevention documentation](../security/cors#preventing-cross-site-request-forgery-csrf).
 
+CSRF prevention applies to HTTP requests only; it doesn't apply to WebSocket transport, like a `graphql-ws` subscription server. If you want to authenticate subscriptions with cookies, go to [Validating the WebSocket `Origin`](../data/subscriptions#validating-the-websocket-origin).
+
 You can disable this recommended security feature by passing `false` to `csrfPrevention`.
 
 </td>
