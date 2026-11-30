@@ -30,6 +30,20 @@ import type http from 'http';
 import https from 'https';
 import type { Socket } from 'net';
 
+// This tracks connections and their in-flight requests itself rather than
+// using Node's `server.closeIdleConnections()` (other than the call that
+// `server.close()` makes on its own, which we can't avoid). That method
+// considers a response finished as soon as `end()` has been called, even if
+// its data is still queued on the socket, and destroys the connection anyway,
+// truncating the response: https://github.com/nodejs/node/issues/67910. If
+// that is fixed in every Node version we support, this class could be replaced
+// with `server.close()` plus `closeIdleConnections()` after each completed
+// response and `closeAllConnections()` once the grace period ends. If
+// https://github.com/nodejs/node/pull/66000 (which makes `server.close()`
+// itself close busy connections once their last response finishes) also
+// lands, even that sweep becomes unnecessary: ApolloServerPluginDrainHttpServer
+// could just call `server.close()` and `closeAllConnections()` when the grace
+// period ends, and this class could go away entirely.
 export class Stopper {
   private requestCountPerSocket = new Map<Socket, number>();
   private stopped = false;
@@ -44,16 +58,30 @@ export class Stopper {
       },
     );
 
-    // Track how many HTTP requests are active on the socket.
+    // Track how many HTTP requests are active on the socket. We only track
+    // sockets whose 'connection' event we saw above; a socket missing from the
+    // map is one we never tracked, or one that has already closed (its 'close'
+    // listener removed it). Either way, inserting it here would leave an entry
+    // with no 'close' listener to remove it, so the socket would be retained
+    // for the life of the process.
     server.on(
       'request',
       (req: http.IncomingMessage, res: http.ServerResponse) => {
-        this.requestCountPerSocket.set(
-          req.socket,
-          (this.requestCountPerSocket.get(req.socket) ?? 0) + 1,
-        );
+        const count = this.requestCountPerSocket.get(req.socket);
+        if (count === undefined) {
+          return;
+        }
+        this.requestCountPerSocket.set(req.socket, count + 1);
         res.once('finish', () => {
-          const pending = (this.requestCountPerSocket.get(req.socket) ?? 0) - 1;
+          // Node can emit 'finish' after the socket has already closed (for
+          // example, when `res.end()` is called with no data on a response
+          // whose headers were sent before the client went away), in which
+          // case the entry is already gone and must not be re-created.
+          const count = this.requestCountPerSocket.get(req.socket);
+          if (count === undefined) {
+            return;
+          }
+          const pending = count - 1;
           this.requestCountPerSocket.set(req.socket, pending);
           // If we're in the process of stopping and it's gone idle, close the
           // socket.

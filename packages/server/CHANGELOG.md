@@ -1,5 +1,11 @@
 # @apollo/server
 
+## 5.5.3
+
+### Patch Changes
+
+- [#8261](https://github.com/apollographql/apollo-server/pull/8261) [`a4600d1`](https://github.com/apollographql/apollo-server/commit/a4600d16c628acb53b9286d25240fef0ff8161a9) Thanks [@glasser](https://github.com/glasser)! - Fixes a memory leak in `ApolloServerPluginDrainHttpServer` (#8222). Based on a PR by @kdjun99.
+
 ## 5.5.2
 
 ### Patch Changes
