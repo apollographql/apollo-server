@@ -16,6 +16,7 @@ import {
   type FieldNode,
   type GraphQLFormattedError,
   GraphQLScalarType,
+  buildSchema,
 } from 'graphql';
 
 import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client';
@@ -626,6 +627,30 @@ export function defineIntegrationTestSuiteApolloServerTests(
           expect(result.data).toEqual({ testString: 'hi - but federated!' });
           expect(result.errors).toBeUndefined();
           expect(executor).toHaveBeenCalled();
+        });
+
+        it('rejects invalid variables with BAD_USER_INPUT without calling the gateway executor', async () => {
+          const executor = jest.fn<GatewayExecutor>();
+          executor.mockReturnValue(Promise.resolve({ data: { echo: 1 } }));
+
+          const { gateway } = makeGatewayMock({
+            schema: buildSchema('type Query { echo(n: Int!): Int }'),
+            executor,
+          });
+
+          const url = await createServerAndGetUrl({ gateway });
+          const res = await request(url)
+            .post('/')
+            .send({
+              query: 'query ($n: Int!) { echo(n: $n) }',
+              variables: { n: 'not an int' },
+            });
+          expect(res.status).toEqual(400);
+          expect(res.body.data).toBeUndefined();
+          expect(res.body.errors).toHaveLength(1);
+          expect(res.body.errors[0].message).toMatch(/^Variable "\$n"/);
+          expect(res.body.errors[0].extensions.code).toEqual('BAD_USER_INPUT');
+          expect(executor).not.toHaveBeenCalled();
         });
 
         it('rejected load promise is thrown by server.start', async () => {
