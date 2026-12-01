@@ -1179,61 +1179,6 @@ export function defineIntegrationTestSuiteApolloServerTests(
             expect(Object.keys(reports[0].tracesPerQuery)[0]).toMatch(/^# -\n/);
           });
 
-          // Skipped rather than ported: Apollo Server 6 drops the legacy
-          // deferSpec=20220824 format (see httpServerTests.ts). This test will
-          // be removed in a future PR before v6 is released.
-          it.skip('includes all fields with defer legacy', async () => {
-            const { legacyExecuteIncrementally } = await import(
-              // @ts-ignore might not be installed
-              '@yaacovcr/transform'
-            );
-            await setupApolloServerAndFetchPair(
-              {},
-              {
-                legacyExperimentalExecuteIncrementally:
-                  legacyExecuteIncrementally,
-              },
-              [],
-              true,
-            );
-            const response = await fetch(uri, {
-              method: 'POST',
-              headers: {
-                'content-type': 'application/json',
-                accept: 'multipart/mixed; deferSpec=20220824',
-              },
-              body: JSON.stringify({
-                query: '{ justAField ...@defer { delayedFoo { bar} } }',
-              }),
-            });
-            expect(response.status).toBe(200);
-            expect(response.headers.get('content-type')).toMatchInlineSnapshot(
-              `"multipart/mixed; boundary="-"; deferSpec=20220824"`,
-            );
-            expect(await response.text()).toMatchInlineSnapshot(`
-                "
-                ---
-                content-type: application/json; charset=utf-8
-
-                {"data":{"justAField":"a string"},"hasNext":true}
-                ---
-                content-type: application/json; charset=utf-8
-
-                {"hasNext":false,"incremental":[{"data":{"delayedFoo":{"bar":"hi"}},"path":[]}]}
-                -----
-                "
-              `);
-            const reports = await reportIngress.promiseOfReports;
-            expect(reports.length).toBe(1);
-            expect(Object.keys(reports[0].tracesPerQuery)).toHaveLength(1);
-            const trace = Object.values(reports[0].tracesPerQuery)[0]
-              .trace?.[0] as Trace;
-            expect(trace).toBeDefined();
-            expect(trace?.root?.child?.[0].responseName).toBe('justAField');
-            expect(trace?.root?.child?.[1].responseName).toBe('delayedFoo');
-            expect(trace?.root?.child?.[1].child?.[0].responseName).toBe('bar');
-          });
-
           (options.noIncrementalDelivery ? it.skip : it)(
             'includes all fields with defer modern',
             async () => {
@@ -3025,6 +2970,17 @@ export function defineIntegrationTestSuiteApolloServerTests(
         it('no landing page with */*', async () => {
           await get('*/*').expect(serveNoLandingPage);
         });
+        it.each([
+          'multipart/mixed; incrementalSpec=v0.2, text/html;q=0.5',
+          // The legacy incremental delivery format, which we no longer serve:
+          // the client gets a 406 explaining that instead of a landing page.
+          'multipart/mixed; deferSpec=20220824, text/html;q=0.5',
+        ])(
+          'no landing page when text/html is only tolerated: %s',
+          async (accept) => {
+            await get(accept).expect(serveNoLandingPage);
+          },
+        );
         it('needs the header', async () => {
           await getWithoutAcceptHeader().expect(serveNoLandingPage);
         });
