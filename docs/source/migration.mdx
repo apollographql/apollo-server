@@ -57,3 +57,7 @@ If you have clients that still use the older format, migrate in stages rather th
 If you need the older format in Apollo Server 6 itself, [let us know](https://github.com/apollographql/apollo-server/issues); we can consider re-enabling it in a later v6 release if there is demand.
 
 If you write plugins or integrations that process incremental responses, note that the `GraphQLExperimental*Alpha2` and `GraphQLExperimental*Alpha9` types that `@apollo/server` exported (such as `GraphQLExperimentalFormattedSubsequentIncrementalExecutionResultAlpha9`) have been removed. `GraphQLResponseBody` and the `willSendSubsequentPayload` plugin hook now use the `FormattedInitialIncrementalExecutionResult` and `FormattedSubsequentIncrementalExecutionResult` types exported from `graphql` instead, which have the same shape as the removed `Alpha9` types.
+
+## Remove `status400ForVariableCoercionErrors`
+
+Apollo Server 4 had a regression where operations with invalid variables (for example, a string provided for an `Int!` variable) received a 200 status code instead of 400. Apollo Server 5 fixed this by defaulting the `status400ForVariableCoercionErrors` constructor option to `true`, and logged a deprecation warning whenever a server set it to `false`. We did not hear from anyone who needed the `false` behavior, so we assume nobody relies on it. Apollo Server 6 removes the option: variable coercion errors always receive a 400 status code. If you pass this option to the `ApolloServer` constructor, remove it.
