@@ -41,20 +41,17 @@ import type {
 import { HeaderMap } from '@apollo/server';
 import { ApolloServerPluginCacheControl } from '@apollo/server/plugin/cacheControl';
 import { ApolloServerPluginCacheControlDisabled } from '@apollo/server/plugin/disabled';
-import {
-  jest,
-  it,
-  describe,
-  expect,
-  beforeEach,
-  afterEach,
-} from '@jest/globals';
-import type { Mock, Spied } from 'jest-mock';
 import { cacheControlFromInfo } from '@apollo/cache-control-types';
 import {
   ApolloServerErrorCode,
   unwrapResolverError,
 } from '@apollo/server/errors';
+import type {
+  IntegrationTestFramework,
+  MockFn,
+  SpiedFn,
+} from './testFramework.js';
+import { each } from './testFramework.js';
 
 const QueryRootType = new GraphQLObjectType({
   name: 'QueryRoot',
@@ -271,9 +268,11 @@ export function defineIntegrationTestSuiteHttpServerTests(
     serverIsStartedInBackground?: boolean;
     noIncrementalDelivery?: boolean;
   } = {},
+  framework: IntegrationTestFramework,
 ) {
+  const { it, describe, expect, beforeEach, afterEach, fn, spyOn } = framework;
   describe('httpServerTests.ts', () => {
-    let didEncounterErrors: Mock<
+    let didEncounterErrors: MockFn<
       NonNullable<GraphQLRequestListener<BaseContext>['didEncounterErrors']>
     >;
 
@@ -761,7 +760,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
       });
 
       it('throws error if trying to use mutation using GET request', async () => {
-        didEncounterErrors = jest.fn();
+        didEncounterErrors = fn();
         const app = await createApp({
           schema,
           plugins: [
@@ -810,7 +809,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
       });
 
       it('throws error if trying to use mutation with fragment using GET request', async () => {
-        didEncounterErrors = jest.fn();
+        didEncounterErrors = fn();
         const app = await createApp({
           schema,
           plugins: [
@@ -925,7 +924,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
         expect(requestIsBatched).toEqual(false);
       });
 
-      it.each([
+      each(it, [
         ['application/json', 'application/json; charset=utf-8'],
         ['application/json; charset=utf-8', 'application/json; charset=utf-8'],
         [
@@ -2291,7 +2290,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
           'the client asked for the legacy incremental delivery format ' +
           "('multipart/mixed; deferSpec=20220824'), which is no longer " +
           'supported by Apollo Server.';
-        it.each([
+        each(it, [
           [undefined, noMultipart],
           ['application/json', noMultipart],
           ['multipart/mixed', wrongMultipart],
@@ -2374,7 +2373,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
           expect(cleanedUp).toBe(true);
         });
 
-        it.each([
+        each(it, [
           ['multipart/mixed; incrementalSpec=v0.2'],
           ['multipart/mixed; incrementalSpec=v0.2, application/json'],
           ['application/json, multipart/mixed; incrementalSpec=v0.2'],
@@ -2413,7 +2412,7 @@ content-type: application/json; charset=utf-8\r
 `);
         });
 
-        it.each([
+        each(it, [
           ['multipart/mixed; incrementalSpec=v0.2'],
           ['multipart/mixed; incrementalSpec=v0.2, application/json'],
           ['application/json, multipart/mixed; incrementalSpec=v0.2'],
@@ -2548,11 +2547,11 @@ content-type: application/json; charset=utf-8\r
         },
       };
 
-      let didEncounterErrors: Mock<
+      let didEncounterErrors: MockFn<
         NonNullable<GraphQLRequestListener<BaseContext>['didEncounterErrors']>
       >;
 
-      let didResolveSource: Mock<
+      let didResolveSource: MockFn<
         NonNullable<GraphQLRequestListener<BaseContext>['didResolveSource']>
       >;
 
@@ -2581,12 +2580,12 @@ content-type: application/json; charset=utf-8\r
       }
 
       let cache: KeyValueCache<string>;
-      let setSpy: Spied<typeof cache.set>;
+      let setSpy: SpiedFn<typeof cache.set>;
       beforeEach(async () => {
         cache = new InMemoryLRUCache();
-        setSpy = jest.spyOn(cache, 'set');
-        didResolveSource = jest.fn();
-        didEncounterErrors = jest.fn();
+        setSpy = spyOn(cache, 'set');
+        didResolveSource = fn();
+        didEncounterErrors = fn();
       });
 
       it('when ttlSeconds is set, passes ttl to the apq cache set call', async () => {

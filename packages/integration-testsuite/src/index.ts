@@ -4,10 +4,16 @@ import type {
   BaseContext,
   ContextThunk,
 } from '@apollo/server';
-import { describe } from '@jest/globals';
 import { defineIntegrationTestSuiteApolloServerTests } from './apolloServerTests.js';
 import { defineIntegrationTestSuiteHttpServerTests } from './httpServerTests.js';
 import { defineIntegrationTestSuiteHttpSpecTests } from './httpSpecTests.js';
+import type { IntegrationTestFramework } from './testFramework.js';
+
+export type {
+  IntegrationTestFramework,
+  MockFn,
+  SpiedFn,
+} from './testFramework.js';
 
 export interface CreateServerForIntegrationTestsResult {
   server: ApolloServer<BaseContext>;
@@ -32,11 +38,19 @@ export function defineIntegrationTestSuite(
     // Set this if your integration passes an AbortSignal on
     // HTTPGraphQLRequest that is aborted when the client disconnects.
     supportsRequestAbortSignal?: boolean;
-  } = {},
+  },
+  // The parts of your test runner that the suite uses: pass `describe`, `it`,
+  // `expect`, the four hooks, and `fn`/`spyOn` (`jest.fn`/`jest.spyOn` or
+  // `vi.fn`/`vi.spyOn`).
+  framework: IntegrationTestFramework,
 ) {
-  describe('integration tests', () => {
-    defineIntegrationTestSuiteApolloServerTests(createServer, options);
-    defineIntegrationTestSuiteHttpServerTests(createServer, options);
-    defineIntegrationTestSuiteHttpSpecTests(createServer);
+  framework.describe('integration tests', () => {
+    defineIntegrationTestSuiteApolloServerTests(
+      createServer,
+      options,
+      framework,
+    );
+    defineIntegrationTestSuiteHttpServerTests(createServer, options, framework);
+    defineIntegrationTestSuiteHttpSpecTests(createServer, framework);
   });
 }

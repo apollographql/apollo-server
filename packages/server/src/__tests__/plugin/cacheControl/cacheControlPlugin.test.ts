@@ -5,7 +5,7 @@ import {
 } from '../../../plugin/cacheControl';
 import { ApolloServer, type HTTPGraphQLResponse, HeaderMap } from '../../..';
 import type { CacheHint } from '@apollo/cache-control-types';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 describe('plugin', () => {
   describe('willSendResponse', () => {

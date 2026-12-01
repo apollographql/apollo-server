@@ -1,6 +1,6 @@
 import { ApolloServer } from '../../..';
 import { ApolloServerPluginCacheControl } from '../../../plugin/cacheControl';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 const goodDefinition = `#graphql
   enum CacheControlScope {

@@ -1,6 +1,6 @@
 # Apollo Server Integration Testsuite
 
-This package serves as a set of Jest tests for Apollo Server integration
+This package serves as a set of tests for Apollo Server integration
 authors. Any Node package which functions as the HTTP (or HTTP framework)
 binding and Apollo Server can run these tests to ensure parity with built-in
 "standalone" implementation.
@@ -35,13 +35,54 @@ in lockstep with each other.
 This package imposes dependency requirements on your project, however it should
 only require they be installed as `devDependencies`:
 * `@apollo/server`'s version must match the version of the test suite.
-* The test suite expects you to be running `jest@29`. It's possible that other
-  versions of Jest may be compatible, but this use case is unsupported and might
-  lead to unexpected behavior. It's fine for your project to use a testing
-  framework other than Jest, but you'll still need to configure Jest in your
-  project in order to run the test suite (so you'll have two test runners
-  configured in your project). Because of this, we recommend using only Jest in
-  your project for simplicity.
+* The test suite does not depend on a particular test runner: you pass the
+  pieces of your runner that it uses (`describe`, `it`, `expect`, the four
+  hooks, and a mock-function factory) as its third argument. Jest and Vitest
+  both work as-is; see below.
 * `graphql` must be installed in your project in `peerDependencies` and your
   version range should match that of `@apollo/server`. The test suite package's
   `graphql` dependency will match that of Apollo Server's.
+
+## Usage
+
+Call `defineIntegrationTestSuite` from a test file, passing a function that
+starts an `ApolloServer` with your integration and returns its URL, any options
+the suite needs to know about your integration, and the parts of your test
+runner that the suite uses.
+
+With Jest:
+
+```ts
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+import { defineIntegrationTestSuite } from '@apollo/server-integration-testsuite';
+
+defineIntegrationTestSuite(
+  async (serverOptions, testOptions) => {
+    // Start an ApolloServer with your integration and return { server, url }.
+  },
+  {},
+  {
+    describe,
+    it,
+    expect,
+    beforeAll,
+    afterAll,
+    beforeEach,
+    afterEach,
+    fn: jest.fn,
+    spyOn: jest.spyOn,
+  },
+);
+```
+
+With Vitest, import the same names from `vitest` and pass `fn: vi.fn` and
+`spyOn: vi.spyOn`.

@@ -5,7 +5,7 @@ import {
   ApolloServerPluginCacheControl,
   type ApolloServerPluginCacheControlOptions,
 } from '../../../plugin/cacheControl';
-import { expect } from '@jest/globals';
+import { expect } from 'vitest';
 
 export async function collectCacheControlHintsAndPolicyIfCacheable(
   schema: GraphQLSchema,

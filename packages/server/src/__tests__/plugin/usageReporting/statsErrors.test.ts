@@ -10,7 +10,7 @@ import {
   Report,
 } from '@apollo/usage-reporting-protobuf';
 import type { Logger } from '@apollo/utils.logger';
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import gql from 'graphql-tag';
 import nock from 'nock';
 import { gunzipSync } from 'zlib';

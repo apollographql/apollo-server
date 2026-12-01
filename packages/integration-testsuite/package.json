@@ -51,8 +51,6 @@
     "supertest": "^7.0.0"
   },
   "peerDependencies": {
-    "@jest/globals": "29.x || 30.x",
-    "graphql": "^17.1.0",
-    "jest": "29.x || 30.x"
+    "graphql": "^17.1.0"
   }
 }

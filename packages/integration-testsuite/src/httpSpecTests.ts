@@ -2,12 +2,14 @@ import type {
   CreateServerForIntegrationTests,
   CreateServerForIntegrationTestsResult,
 } from './index.js';
-import { afterAll, beforeAll, describe, test } from '@jest/globals';
+import type { IntegrationTestFramework } from './testFramework.js';
 import { serverAudits } from 'graphql-http';
 
 export function defineIntegrationTestSuiteHttpSpecTests(
   createServer: CreateServerForIntegrationTests,
+  framework: IntegrationTestFramework,
 ) {
+  const { describe, it, beforeAll, afterAll } = framework;
   describe('httpSpecTests.ts', () => {
     let createServerResult: CreateServerForIntegrationTestsResult;
 
@@ -30,7 +32,7 @@ export function defineIntegrationTestSuiteHttpSpecTests(
       url: () => createServerResult.url,
       fetchFn: fetch,
     })) {
-      test(audit.name, async () => {
+      it(audit.name, async () => {
         const result = await audit.fn();
 
         if (result.status === 'ok') {

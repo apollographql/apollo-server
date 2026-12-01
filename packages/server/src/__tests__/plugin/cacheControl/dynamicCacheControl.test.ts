@@ -8,7 +8,7 @@ import type {
 import { makeExecutableSchemaWithCacheControlSupport } from './cacheControlSupport';
 
 import { collectCacheControlHints } from './collectCacheControlHints';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 export interface GraphQLResolvers {
   [fieldName: string]: (() => any) | GraphQLResolverObject | GraphQLScalarType;

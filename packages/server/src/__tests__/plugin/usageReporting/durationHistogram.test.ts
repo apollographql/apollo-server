@@ -1,5 +1,5 @@
 import { DurationHistogram } from '../../../plugin/usageReporting/durationHistogram';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 describe('Duration histogram tests', () => {
   it('generateEmptyHistogram', () => {

@@ -1,7 +1,7 @@
 import { makeTraceDetails } from '../../../plugin/usageReporting/traceDetails';
 import { Trace } from '@apollo/usage-reporting-protobuf';
 import { GraphQLError } from 'graphql';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 const variables: Record<string, any> = {
   testing: 'testing',
@@ -210,7 +210,7 @@ describe('variableJson output for sendVariableValues transform: custom function 
   });
 });
 
-describe('Catch circular reference error during JSON.stringify', () => {
+it('catches a circular reference error during JSON.stringify', () => {
   interface SelfCircular {
     self?: SelfCircular;
   }

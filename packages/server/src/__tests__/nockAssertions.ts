@@ -1,4 +1,4 @@
-import { expect } from '@jest/globals';
+import { expect } from 'vitest';
 import nock from 'nock';
 
 // Ensures an active and clean nock before every test

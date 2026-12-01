@@ -26,15 +26,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
+import { createRequire } from 'node:module';
 import http from 'http';
 import https from 'https';
+// These two test helpers have no type definitions.
+const require = createRequire(import.meta.url);
 const a: any = require('awaiting');
 const request: any = require('requisition');
 import fs from 'fs';
 import { Stopper } from '../../../plugin/drainHttpServer/stoppable';
 import path from 'path';
 import type { AddressInfo } from 'net';
-import { describe, it, expect, afterEach, beforeEach } from '@jest/globals';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import resolvable, { type Resolvable } from '../../../utils/resolvable.js';
 function port(s: http.Server) {
   return (s.address() as AddressInfo).port;
@@ -73,10 +76,10 @@ const schemes: Record<string, SchemeInfo> = {
       https.createServer(
         {
           key: fs.readFileSync(
-            path.join(__dirname, 'stoppable', 'fixture.key'),
+            path.join(import.meta.dirname, 'stoppable', 'fixture.key'),
           ),
           cert: fs.readFileSync(
-            path.join(__dirname, 'stoppable', 'fixture.cert'),
+            path.join(import.meta.dirname, 'stoppable', 'fixture.cert'),
           ),
         },
         handler || ((_req, res) => res.end('hello')),

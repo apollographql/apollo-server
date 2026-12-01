@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import {
   validate,
   buildSchema,
@@ -83,6 +83,11 @@ describe('selection limit tests', () => {
     expect(errors).toEqual([
       new GraphQLError(
         'Anonymous operation recursively requests too many selections.',
+        {
+          extensions: {
+            validationErrorCode: 'MAX_RECURSIVE_SELECTIONS_EXCEEDED',
+          },
+        },
       ),
     ]);
 

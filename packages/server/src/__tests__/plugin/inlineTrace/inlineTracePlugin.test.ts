@@ -1,7 +1,7 @@
 import { ApolloServer, HeaderMap } from '@apollo/server';
 import { gql } from 'graphql-tag';
 import { buildSubgraphSchema } from '@apollo/subgraph';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import assert from 'assert';
 import { Trace } from '@apollo/usage-reporting-protobuf';
 import { ApolloServerPluginInlineTrace } from '@apollo/server/plugin/inlineTrace';

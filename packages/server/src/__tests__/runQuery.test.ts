@@ -24,7 +24,7 @@ import {
   HeaderMap,
 } from '..';
 import { mockLogger } from './mockLogger';
-import { jest, describe, it, expect } from '@jest/globals';
+import { vi, describe, it, expect } from 'vitest';
 import { singleResult } from './ApolloServer.test';
 
 async function runQuery(
@@ -298,7 +298,7 @@ it('uses custom field resolver', async () => {
 
 describe('request pipeline life-cycle hooks', () => {
   it('requestDidStart called for each request', async () => {
-    const requestDidStart = jest.fn(async (_rc) => {});
+    const requestDidStart = vi.fn(async (_rc) => {});
     const runOnce = () =>
       runQuery(
         {
@@ -325,7 +325,7 @@ describe('request pipeline life-cycle hooks', () => {
    * within the "Persisted Queries" tests. (Search for "didResolveSource").
    */
   it('didResolveSource called with the source', async () => {
-    const didResolveSource = jest.fn(async (_rc) => {});
+    const didResolveSource = vi.fn(async (_rc) => {});
     await runQuery(
       {
         schema,
@@ -350,7 +350,7 @@ describe('request pipeline life-cycle hooks', () => {
   });
 
   describe('parsingDidStart', () => {
-    const parsingDidStart = jest.fn(async (_rc) => {});
+    const parsingDidStart = vi.fn(async (_rc) => {});
     const plugin = {
       async requestDidStart() {
         return {
@@ -385,7 +385,7 @@ describe('request pipeline life-cycle hooks', () => {
 
   describe('executionDidStart', () => {
     it('called when execution starts', async () => {
-      const executionDidStart = jest.fn(async (_rc) => {});
+      const executionDidStart = vi.fn(async (_rc) => {});
       await runQuery(
         {
           schema,
@@ -407,8 +407,8 @@ describe('request pipeline life-cycle hooks', () => {
 
     describe('executionDidEnd', () => {
       it('works as a listener on an object returned from "executionDidStart"', async () => {
-        const executionDidEnd = jest.fn(async (_rc) => {});
-        const executionDidStart = jest.fn(
+        const executionDidEnd = vi.fn(async (_rc) => {});
+        const executionDidStart = vi.fn(
           async (): Promise<GraphQLRequestExecutionListener<BaseContext>> => ({
             executionDidEnd,
           }),
@@ -435,7 +435,7 @@ describe('request pipeline life-cycle hooks', () => {
       });
 
       it('is only called once if it throws', async () => {
-        const executionDidEnd = jest.fn(() => {
+        const executionDidEnd = vi.fn(() => {
           throw new Error('boom');
         });
 
@@ -475,9 +475,9 @@ describe('request pipeline life-cycle hooks', () => {
 
     describe('willResolveField', () => {
       it('called when resolving a field starts', async () => {
-        const willResolveField = jest.fn((_frp) => {});
-        const executionDidEnd = jest.fn(async (_rc) => {});
-        const executionDidStart = jest.fn(
+        const willResolveField = vi.fn((_frp) => {});
+        const executionDidEnd = vi.fn(async (_rc) => {});
+        const executionDidStart = vi.fn(
           async (): Promise<GraphQLRequestExecutionListener<BaseContext>> => ({
             willResolveField,
             executionDidEnd,
@@ -506,9 +506,9 @@ describe('request pipeline life-cycle hooks', () => {
       });
 
       it('called once for each field being resolved', async () => {
-        const willResolveField = jest.fn((_frp) => {});
-        const executionDidEnd = jest.fn(async (_rc) => {});
-        const executionDidStart = jest.fn(
+        const willResolveField = vi.fn((_frp) => {});
+        const executionDidEnd = vi.fn(async (_rc) => {});
+        const executionDidStart = vi.fn(
           async (): Promise<GraphQLRequestExecutionListener<BaseContext>> => ({
             willResolveField,
             executionDidEnd,
@@ -538,7 +538,7 @@ describe('request pipeline life-cycle hooks', () => {
 
       describe('receives correct resolver parameter object', () => {
         it('receives undefined parent when there is no parent', async () => {
-          const willResolveField = jest.fn((_frp) => {});
+          const willResolveField = vi.fn((_frp) => {});
 
           await runQuery(
             {
@@ -567,7 +567,7 @@ describe('request pipeline life-cycle hooks', () => {
         });
 
         it('receives the parent when there is one', async () => {
-          const willResolveField = jest.fn((_frp) => {});
+          const willResolveField = vi.fn((_frp) => {});
 
           await runQuery(
             {
@@ -606,7 +606,7 @@ describe('request pipeline life-cycle hooks', () => {
         });
 
         it('receives context', async () => {
-          const willResolveField = jest.fn((_frp) => {});
+          const willResolveField = vi.fn((_frp) => {});
 
           await runQuery(
             {
@@ -637,7 +637,7 @@ describe('request pipeline life-cycle hooks', () => {
         });
 
         it('receives arguments', async () => {
-          const willResolveField = jest.fn((_frp) => {});
+          const willResolveField = vi.fn((_frp) => {});
 
           await runQuery(
             {
@@ -666,11 +666,10 @@ describe('request pipeline life-cycle hooks', () => {
       });
 
       it('calls the end handler', async () => {
-        const didResolveField: GraphQLRequestListenerDidResolveField =
-          jest.fn();
-        const willResolveField = jest.fn(() => didResolveField);
-        const executionDidEnd = jest.fn(async () => {});
-        const executionDidStart = jest.fn(
+        const didResolveField: GraphQLRequestListenerDidResolveField = vi.fn();
+        const willResolveField = vi.fn(() => didResolveField);
+        const executionDidEnd = vi.fn(async () => {});
+        const executionDidStart = vi.fn(
           async (): Promise<GraphQLRequestExecutionListener<BaseContext>> => ({
             willResolveField,
             executionDidEnd,
@@ -700,11 +699,10 @@ describe('request pipeline life-cycle hooks', () => {
       });
 
       it('calls the end handler for each field being resolved', async () => {
-        const didResolveField: GraphQLRequestListenerDidResolveField =
-          jest.fn();
-        const willResolveField = jest.fn(() => didResolveField);
-        const executionDidEnd = jest.fn(async () => {});
-        const executionDidStart = jest.fn(
+        const didResolveField: GraphQLRequestListenerDidResolveField = vi.fn();
+        const willResolveField = vi.fn(() => didResolveField);
+        const executionDidEnd = vi.fn(async () => {});
+        const executionDidStart = vi.fn(
           async (): Promise<GraphQLRequestExecutionListener<BaseContext>> => ({
             willResolveField,
             executionDidEnd,
@@ -764,9 +762,8 @@ describe('request pipeline life-cycle hooks', () => {
 
         const queryString = `{ testString } `;
 
-        const didResolveField: GraphQLRequestListenerDidResolveField =
-          jest.fn();
-        const willResolveField = jest.fn(() => didResolveField);
+        const didResolveField: GraphQLRequestListenerDidResolveField = vi.fn();
+        const willResolveField = vi.fn(() => didResolveField);
 
         const plugins: ApolloServerPlugin<BaseContext>[] = [
           {
@@ -814,7 +811,7 @@ describe('request pipeline life-cycle hooks', () => {
   });
 
   describe('didEncounterErrors', () => {
-    const didEncounterErrors = jest.fn<
+    const didEncounterErrors = vi.fn<
       NonNullable<GraphQLRequestListener<BaseContext>['didEncounterErrors']>
     >(async () => {});
     const plugins: ApolloServerPlugin<BaseContext>[] = [
@@ -919,49 +916,49 @@ describe('request pipeline life-cycle hooks', () => {
       let stopAwaiting: Function;
       const toBeAwaited = new Promise((resolve) => (stopAwaiting = resolve));
 
-      const parsingDidEnd: GraphQLRequestListenerParsingDidEnd = jest.fn(
+      const parsingDidEnd: GraphQLRequestListenerParsingDidEnd = vi.fn(
         async () => {
           callOrder.push('parsingDidEnd');
         },
       );
       const parsingDidStart: GraphQLRequestListener<BaseContext>['parsingDidStart'] =
-        jest.fn(async () => {
+        vi.fn(async () => {
           callOrder.push('parsingDidStart');
           return parsingDidEnd;
         });
 
-      const validationDidEnd: GraphQLRequestListenerValidationDidEnd = jest.fn(
+      const validationDidEnd: GraphQLRequestListenerValidationDidEnd = vi.fn(
         async () => {
           callOrder.push('validationDidEnd');
         },
       );
       const validationDidStart: GraphQLRequestListener<BaseContext>['validationDidStart'] =
-        jest.fn(async () => {
+        vi.fn(async () => {
           callOrder.push('validationDidStart');
           return validationDidEnd;
         });
 
       const didResolveSource: GraphQLRequestListener<BaseContext>['didResolveSource'] =
-        jest.fn(async () => {
+        vi.fn(async () => {
           callOrder.push('didResolveSource');
         });
 
-      const didResolveField: GraphQLRequestListenerDidResolveField = jest.fn(
-        () => callOrder.push('didResolveField'),
+      const didResolveField: GraphQLRequestListenerDidResolveField = vi.fn(() =>
+        callOrder.push('didResolveField'),
       );
 
-      const willResolveField = jest.fn(() => {
+      const willResolveField = vi.fn(() => {
         callOrder.push('willResolveField');
         return didResolveField;
       });
 
-      const executionDidEnd: GraphQLRequestListenerExecutionDidEnd = jest.fn(
+      const executionDidEnd: GraphQLRequestListenerExecutionDidEnd = vi.fn(
         async () => {
           callOrder.push('executionDidEnd');
         },
       );
 
-      const executionDidStart = jest.fn(
+      const executionDidStart = vi.fn(
         async (): Promise<GraphQLRequestExecutionListener<BaseContext>> => {
           callOrder.push('executionDidStart');
           return { willResolveField, executionDidEnd };
@@ -1032,8 +1029,8 @@ describe('request pipeline life-cycle hooks', () => {
 
 describe('parsing and validation cache', () => {
   function createLifecyclePluginMocks() {
-    const validationDidStart = jest.fn();
-    const parsingDidStart = jest.fn();
+    const validationDidStart = vi.fn();
+    const parsingDidStart = vi.fn();
 
     const plugins: ApolloServerPlugin<BaseContext>[] = [
       {

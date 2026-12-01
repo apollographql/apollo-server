@@ -12,7 +12,6 @@ import {
 import { pluginsEnabledForSchemaResolvers } from '../../../utils/schemaInstrumentation';
 import nock from 'nock';
 import sumBy from 'lodash.sumby';
-import { mockRandom, resetMockRandom } from 'jest-mock-random';
 import { gunzipSync } from 'zlib';
 import {
   ApolloServer,
@@ -28,8 +27,27 @@ import {
   ApolloServerPluginCacheControlDisabled,
   ApolloServerPluginUsageReportingDisabled,
 } from '../../../plugin/disabled';
-import { describe, it, expect, afterEach, beforeEach } from '@jest/globals';
+import {
+  describe,
+  it,
+  expect,
+  afterEach,
+  beforeEach,
+  type MockInstance,
+  vi,
+} from 'vitest';
 import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
+
+// Replace Math.random for a test (what the jest-mock-random package did).
+let randomSpy: MockInstance<typeof Math.random> | undefined;
+function mockRandom(value: number) {
+  randomSpy?.mockRestore();
+  randomSpy = vi.spyOn(Math, 'random').mockReturnValue(value);
+}
+function resetMockRandom() {
+  randomSpy?.mockRestore();
+  randomSpy = undefined;
+}
 
 const quietLogger = loglevel.getLogger('quiet');
 quietLogger.setLevel(loglevel.levels.WARN);

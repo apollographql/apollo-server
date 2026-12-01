@@ -1,10 +1,11 @@
 import { DEFAULT_EMBEDDED_EXPLORER_VERSION } from '../../../plugin/landingPage/default';
 import { getEmbeddedExplorerHTML } from '../../../plugin/landingPage/default/getEmbeddedHTML';
 import type { ApolloServerPluginEmbeddedLandingPageProductionDefaultOptions } from '../../../plugin/landingPage/default/types';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
+import htmlSerializer from 'jest-serializer-html';
 
 const cdnVersion = DEFAULT_EMBEDDED_EXPLORER_VERSION;
-expect.addSnapshotSerializer(require('jest-serializer-html'));
+expect.addSnapshotSerializer(htmlSerializer);
 const apolloServerVersion = '@apollo/server@4.0.0';
 
 describe('Embedded Explorer Landing Page Config HTML', () => {
