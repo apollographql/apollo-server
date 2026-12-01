@@ -49,14 +49,14 @@ directive @cacheControl(
 ) on FIELD_DEFINITION | OBJECT | INTERFACE | UNION
 ```
 
-If you don't add these definitions, Apollo Server throws an `Unknown directive "@cacheControl"` error on startup. If your schema defines `@cacheControl` differently (for example, with a nullable `scope`, as Apollo Server 4 and 5 documented), the cache control plugin throws an error describing the expected definition on startup; see the [`validateDirectiveDefinition`](../api/plugin/cache-control/#validatedirectivedefinition) option if you need to keep a different definition.
+If you don't add these definitions, Apollo Server throws an `Unknown directive "@cacheControl"` error on startup. Apollo Server 4 and 5 documented this definition with a nullable `scope` (`scope: CacheControlScope`); the definition above works with those versions too. In Apollo Server 6, if your schema defines `@cacheControl` differently (for example, with a nullable `scope`), the cache control plugin throws an error describing the expected definition on startup; see the [`validateDirectiveDefinition`](../api/plugin/cache-control/#validatedirectivedefinition) option if you need to keep a different definition.
 
 The `@cacheControl` directive accepts the following arguments:
 
 | Name | Description |
 |------|-------------|
 | `maxAge` | The maximum amount of time the field's cached value is valid, in seconds. The default value is `0`, but you can [set a different default](#setting-a-different-default-maxage). |
-| `scope` | **Required.** `PUBLIC` if the field's value can be shared between users, or `PRIVATE` if it is specific to a single user. See also [Identifying users for `PRIVATE` responses](#identifying-users-for-private-responses). |
+| `scope` | **Required in Apollo Server 6** (optional in Apollo Server 4 and 5, where it defaults to `PUBLIC`). `PUBLIC` if the field's value can be shared between users, or `PRIVATE` if it is specific to a single user. See also [Identifying users for `PRIVATE` responses](#identifying-users-for-private-responses). |
 | `inheritMaxAge` | If `true`, this field inherits the `maxAge` of its parent field instead of using the [default `maxAge`](#setting-a-different-default-maxage). Do not provide `maxAge` if you provide this argument. |
 
 Use `@cacheControl` for fields that should usually be cached with the same settings. If caching settings might change at runtime, you can use the [dynamic method](#in-your-resolvers-dynamic).
