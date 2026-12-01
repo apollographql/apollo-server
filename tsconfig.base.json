@@ -17,7 +17,7 @@
     "noUnusedParameters": true,
     "noUnusedLocals": true,
     "forceConsistentCasingInFileNames": true,
-    "lib": ["es2023"],
+    "lib": ["es2023", "esnext.disposable"],
     "types": ["node"],
     "baseUrl": ".",
   }

@@ -7,7 +7,7 @@
 import type {
   FormattedExecutionResult,
   FormattedInitialIncrementalExecutionResult,
-  FormattedSubsequentIncrementalExecutionResult,
+  FormattedExperimentalIncrementalExecutionResults,
 } from 'graphql';
 import type { BaseContext } from './context.js';
 import type { HTTPGraphQLHead, HTTPGraphQLRequest } from './http.js';
@@ -37,7 +37,7 @@ export type GraphQLResponseBody<TData = Record<string, unknown>> =
   | {
       kind: 'incremental';
       initialResult: FormattedInitialIncrementalExecutionResult;
-      subsequentResults: AsyncIterable<FormattedSubsequentIncrementalExecutionResult>;
+      subsequentResults: FormattedExperimentalIncrementalExecutionResults['subsequentResults'];
     };
 
 export type GraphQLInProgressResponse<TData = Record<string, unknown>> = {

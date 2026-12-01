@@ -8,6 +8,7 @@ import {
   Kind,
   experimentalExecuteIncrementally,
   type ExecutionResult,
+  type FormattedExperimentalIncrementalExecutionResults,
   type FormattedSubsequentIncrementalExecutionResult,
   type InitialIncrementalExecutionResult,
   type SubsequentIncrementalExecutionResult,
@@ -66,6 +67,7 @@ import type {
   GraphQLRequestContextWillSendSubsequentPayload,
 } from './externalTypes/requestPipeline.js';
 import { HeaderMap } from './utils/HeaderMap.js';
+import { mapAsyncIterable } from './utils/mapAsyncIterable.js';
 
 export const APQ_CACHE_PREFIX = 'apq:';
 
@@ -108,7 +110,7 @@ type SemiFormattedExecuteIncrementallyResults =
     }
   | {
       initialResult: InitialIncrementalExecutionResult;
-      subsequentResults: AsyncIterable<FormattedSubsequentIncrementalExecutionResult>;
+      subsequentResults: FormattedExperimentalIncrementalExecutionResults['subsequentResults'];
     };
 
 export async function processGraphQLRequest<TContext extends BaseContext>(
@@ -576,84 +578,92 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
     }
   }
 
-  async function* formatErrorsInSubsequentResults(
+  function formatErrorsInSubsequentResults(
     results: AsyncIterable<SubsequentIncrementalExecutionResult>,
-  ): AsyncIterable<FormattedSubsequentIncrementalExecutionResult> {
-    for await (const result of results) {
-      const payload: FormattedSubsequentIncrementalExecutionResult =
-        result.incremental
-          ? {
-              ...result,
-              incremental: await seriesAsyncMap(
-                result.incremental,
-                async (incrementalResult) => {
-                  const { errors } = incrementalResult;
-                  if (errors) {
-                    await Promise.all(
-                      requestListeners.map((l) =>
-                        l.didEncounterSubsequentErrors?.(
-                          requestContext as GraphQLRequestContextDidEncounterSubsequentErrors<TContext>,
-                          errors,
-                        ),
+  ): FormattedExperimentalIncrementalExecutionResults['subsequentResults'] {
+    // mapAsyncIterable (rather than an `async function*`) so that runHttpQuery
+    // can `return()` the result without ever calling `next()` (when it rejects
+    // the request with a 406 after execution), which is how `@stream` sources
+    // get cleaned up.
+    return mapAsyncIterable(results, formatSubsequentResult);
+  }
+
+  async function formatSubsequentResult(
+    result: SubsequentIncrementalExecutionResult,
+  ): Promise<FormattedSubsequentIncrementalExecutionResult> {
+    const payload: FormattedSubsequentIncrementalExecutionResult =
+      result.incremental
+        ? {
+            ...result,
+            incremental: await seriesAsyncMap(
+              result.incremental,
+              async (incrementalResult) => {
+                const { errors } = incrementalResult;
+                if (errors) {
+                  await Promise.all(
+                    requestListeners.map((l) =>
+                      l.didEncounterSubsequentErrors?.(
+                        requestContext as GraphQLRequestContextDidEncounterSubsequentErrors<TContext>,
+                        errors,
                       ),
-                    );
+                    ),
+                  );
 
-                    return {
-                      ...incrementalResult,
-                      // Note that any `http` extensions in errors have no
-                      // effect, because we've already sent the status code
-                      // and response headers.
-                      errors: formatErrors(errors).formattedErrors,
-                    };
-                  }
-                  return incrementalResult;
-                },
-              ),
-            }
-          : result;
+                  return {
+                    ...incrementalResult,
+                    // Note that any `http` extensions in errors have no
+                    // effect, because we've already sent the status code
+                    // and response headers.
+                    errors: formatErrors(errors).formattedErrors,
+                  };
+                }
+                return incrementalResult;
+              },
+            ),
+          }
+        : result;
 
-      if (result.completed) {
-        payload.completed = await seriesAsyncMap(
-          result.completed,
-          async (completedResult) => {
-            const { errors } = completedResult;
+    if (result.completed) {
+      payload.completed = await seriesAsyncMap(
+        result.completed,
+        async (completedResult) => {
+          const { errors } = completedResult;
 
-            if (errors) {
-              await Promise.all(
-                requestListeners.map((l) =>
-                  l.didEncounterSubsequentErrors?.(
-                    requestContext as GraphQLRequestContextDidEncounterSubsequentErrors<TContext>,
-                    errors,
-                  ),
+          if (errors) {
+            await Promise.all(
+              requestListeners.map((l) =>
+                l.didEncounterSubsequentErrors?.(
+                  requestContext as GraphQLRequestContextDidEncounterSubsequentErrors<TContext>,
+                  errors,
                 ),
-              );
+              ),
+            );
 
-              return {
-                ...completedResult,
-                // Note that any `http` extensions in errors have no
-                // effect, because we've already sent the status code
-                // and response headers.
-                errors: formatErrors(errors).formattedErrors,
-              };
-            }
+            return {
+              ...completedResult,
+              // Note that any `http` extensions in errors have no
+              // effect, because we've already sent the status code
+              // and response headers.
+              errors: formatErrors(errors).formattedErrors,
+            };
+          }
 
-            return completedResult;
-          },
-        );
-      }
-
-      // Invoke hook, which is allowed to mutate payload if it really wants to.
-      await Promise.all(
-        requestListeners.map((l) =>
-          l.willSendSubsequentPayload?.(
-            requestContext as GraphQLRequestContextWillSendSubsequentPayload<TContext>,
-            payload,
-          ),
-        ),
+          return completedResult;
+        },
       );
-
-      yield payload;
     }
+
+    // Invoke hook, which is allowed to mutate payload if it really wants to.
+    await Promise.all(
+      requestListeners.map((l) =>
+        l.willSendSubsequentPayload?.(
+          requestContext as GraphQLRequestContextWillSendSubsequentPayload<TContext>,
+          payload,
+        ),
+      ),
+    );
+
+    return payload;
   }
 
   async function invokeWillSendResponse() {
