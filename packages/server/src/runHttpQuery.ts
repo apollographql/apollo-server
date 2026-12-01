@@ -1,9 +1,5 @@
 import type {
   BaseContext,
-  GraphQLExperimentalFormattedInitialIncrementalExecutionResultAlpha2,
-  GraphQLExperimentalFormattedInitialIncrementalExecutionResultAlpha9,
-  GraphQLExperimentalFormattedSubsequentIncrementalExecutionResultAlpha2,
-  GraphQLExperimentalFormattedSubsequentIncrementalExecutionResultAlpha9,
   GraphQLRequest,
   HTTPGraphQLHead,
   HTTPGraphQLRequest,
@@ -17,7 +13,12 @@ import {
   MEDIA_TYPES,
   type SchemaDerivedData,
 } from './ApolloServer.js';
-import { type FormattedExecutionResult, Kind } from 'graphql';
+import {
+  type FormattedExecutionResult,
+  type FormattedInitialIncrementalExecutionResult,
+  type FormattedSubsequentIncrementalExecutionResult,
+  Kind,
+} from 'graphql';
 import { BadRequestError } from './internalErrorClasses.js';
 import Negotiator from 'negotiator';
 import { HeaderMap } from './utils/HeaderMap.js';
@@ -285,39 +286,76 @@ export async function runHttpQuery<TContext extends BaseContext>({
 
   // Note that incremental delivery is not yet part of the official GraphQL
   // spec. We are implementing a proposed version of the spec, and require
-  // clients to explicitly state `deferSpec=20220824`. Once incremental delivery
-  // has been added to the GraphQL spec, we will support `accept` headers
-  // without `deferSpec` as well (perhaps with slightly different behavior if
-  // anything has changed).
+  // clients to explicitly state `incrementalSpec=v0.2`. Once incremental
+  // delivery has been added to the GraphQL spec, we may support `accept`
+  // headers without `incrementalSpec` as well (perhaps with slightly different
+  // behavior if anything has changed).
   const acceptHeader = httpRequest.headers.get('accept');
   const negotiator = new Negotiator({ headers: { accept: acceptHeader } });
   const preferredMediaType = negotiator.mediaType([
     // mediaType() will return the first one that matches, so if the client
-    // doesn't include the deferSpec parameter it will match this one here,
-    // which isn't good enough.
-    MEDIA_TYPES.MULTIPART_MIXED_NO_DEFER_SPEC,
-    MEDIA_TYPES.MULTIPART_MIXED_EXPERIMENTAL_ALPHA_9,
-    MEDIA_TYPES.MULTIPART_MIXED_EXPERIMENTAL_ALPHA_2,
+    // doesn't include the incrementalSpec parameter it will match this one
+    // here, which isn't good enough.
+    MEDIA_TYPES.MULTIPART_MIXED_NO_INCREMENTAL_SPEC,
+    MEDIA_TYPES.MULTIPART_MIXED_INCREMENTAL,
   ]);
 
   if (
     !acceptHeader ||
-    (preferredMediaType !== MEDIA_TYPES.MULTIPART_MIXED_EXPERIMENTAL_ALPHA_2 &&
-      preferredMediaType !== MEDIA_TYPES.MULTIPART_MIXED_EXPERIMENTAL_ALPHA_9)
+    preferredMediaType !== MEDIA_TYPES.MULTIPART_MIXED_INCREMENTAL
   ) {
     // The client ran an operation that would yield multiple parts, but didn't
-    // specify `accept: multipart/mixed`. We return an error.
-    throw new BadRequestError(
-      'Apollo server received an operation that uses incremental delivery ' +
-        '(@defer or @stream), but the client does not accept multipart/mixed ' +
-        'HTTP responses. To enable incremental delivery support, add the HTTP ' +
-        `header 'Accept: ${MEDIA_TYPES.MULTIPART_MIXED_EXPERIMENTAL_ALPHA_9}' ` +
-        'if your client supports the current incremental format or ' +
-        `'Accept: ${MEDIA_TYPES.MULTIPART_MIXED_EXPERIMENTAL_ALPHA_2}' if your ` +
-        'client supports the legacy incremental format',
+    // specify `accept: multipart/mixed; incrementalSpec=v0.2`. We return an
+    // error, worded by what the client did ask for.
+    const prefix =
+      'Apollo Server received an operation that uses incremental delivery ' +
+      '(@defer or @stream), but ';
+    const suffix =
+      ' To enable incremental delivery support, add the HTTP header ' +
+      `'Accept: ${MEDIA_TYPES.MULTIPART_MIXED_INCREMENTAL}'.`;
+    let message: string;
+    if (
+      // We don't include the legacy format in the negotiation above, because a
+      // client that accepts both formats (even if it prefers the legacy one)
+      // should get the v0.2 response that it accepts. We only check for it
+      // here, to word the error for a client that accepts the legacy format
+      // but not v0.2 (and not `multipart/mixed` without a parameter, which
+      // gets the next message instead).
+      preferredMediaType === undefined &&
+      negotiator.mediaType([MEDIA_TYPES.MULTIPART_MIXED_LEGACY_DEFER_SPEC]) ===
+        MEDIA_TYPES.MULTIPART_MIXED_LEGACY_DEFER_SPEC
+    ) {
+      message =
+        prefix +
+        'the client asked for the legacy incremental delivery format ' +
+        `('${MEDIA_TYPES.MULTIPART_MIXED_LEGACY_DEFER_SPEC}'), which is no ` +
+        'longer supported by Apollo Server.' +
+        suffix;
+    } else if (
+      acceptHeader &&
+      // Media types are case-insensitive, and Negotiator returns them in the
+      // client's spelling.
+      negotiator
+        .mediaTypes()
+        .some((mediaType) => mediaType.toLowerCase() === 'multipart/mixed')
+    ) {
+      message =
+        prefix +
+        'the client accepts multipart/mixed HTTP responses only without the ' +
+        "'incrementalSpec=v0.2' parameter or with a different " +
+        "'incrementalSpec' version, and Apollo Server only supports " +
+        "'incrementalSpec=v0.2'." +
+        suffix;
+    } else {
+      message =
+        prefix +
+        'the client does not accept multipart/mixed HTTP responses.' +
+        suffix;
+    }
+    throw new BadRequestError(message, {
       // Use 406 Not Accepted
-      { extensions: { http: { status: 406 } } },
-    );
+      extensions: { http: { status: 406 } },
+    });
   }
 
   graphQLResponse.http.headers.set(
@@ -337,13 +375,8 @@ export async function runHttpQuery<TContext extends BaseContext>({
 }
 
 async function* writeMultipartBody(
-  initialResult:
-    | GraphQLExperimentalFormattedInitialIncrementalExecutionResultAlpha2
-    | GraphQLExperimentalFormattedInitialIncrementalExecutionResultAlpha9,
-  subsequentResults: AsyncIterable<
-    | GraphQLExperimentalFormattedSubsequentIncrementalExecutionResultAlpha2
-    | GraphQLExperimentalFormattedSubsequentIncrementalExecutionResultAlpha9
-  >,
+  initialResult: FormattedInitialIncrementalExecutionResult,
+  subsequentResults: AsyncIterable<FormattedSubsequentIncrementalExecutionResult>,
 ): AsyncGenerator<string> {
   // Note: we assume in this function that every result other than the last has
   // hasNext=true and the last has hasNext=false. That is, we choose which kind
