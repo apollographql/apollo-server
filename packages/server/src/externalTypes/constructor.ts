@@ -95,7 +95,6 @@ interface ApolloServerOptionsBase<TContext extends BaseContext> {
   ) => string | Promise<string>;
   introspection?: boolean;
   maxRecursiveSelections?: boolean | number;
-  hideSchemaDetailsFromClientErrors?: boolean;
   plugins?: ApolloServerPlugin<TContext>[];
   persistedQueries?: PersistedQueryOptions | false;
   stopOnTerminationSignals?: boolean;
