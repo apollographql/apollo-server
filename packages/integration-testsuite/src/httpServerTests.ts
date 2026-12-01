@@ -2337,6 +2337,43 @@ export function defineIntegrationTestSuiteHttpServerTests(
           },
         );
 
+        it('closes @stream sources when responding with a 406', async () => {
+          let started = false;
+          let cleanedUp = false;
+          const app = await createApp({
+            typeDefs: `#graphql
+              directive @stream(if: Boolean! = true, label: String, initialCount: Int! = 0) on FIELD
+              type Query {
+                testStrings: [String]
+              }
+            `,
+            resolvers: {
+              Query: {
+                testStrings: async function* () {
+                  try {
+                    started = true;
+                    yield 'it works';
+                    yield 'it works again';
+                  } finally {
+                    cleanedUp = true;
+                  }
+                },
+              },
+            },
+          });
+          const res = await request(app)
+            .post('/')
+            .set('accept', 'application/json')
+            .send({
+              // initialCount: 1 so that execution pulls the first item and
+              // leaves the generator suspended inside the `try`.
+              query: '{ testStrings @stream(initialCount: 1) }',
+            });
+          expect(res.status).toEqual(406);
+          expect(started).toBe(true);
+          expect(cleanedUp).toBe(true);
+        });
+
         it.each([
           ['multipart/mixed; incrementalSpec=v0.2'],
           ['multipart/mixed; incrementalSpec=v0.2, application/json'],

@@ -352,6 +352,11 @@ export async function runHttpQuery<TContext extends BaseContext>({
         'the client does not accept multipart/mixed HTTP responses.' +
         suffix;
     }
+    // Execution has already happened, and graphql leaves the operation's
+    // `@stream` sources suspended until `subsequentResults` is consumed or
+    // returned. Nobody is going to consume it, so return it, which lets a
+    // resolver's async iterator run its cleanup (eg, close a database cursor).
+    await graphQLResponse.body.subsequentResults.return();
     throw new BadRequestError(message, {
       // Use 406 Not Accepted
       extensions: { http: { status: 406 } },
