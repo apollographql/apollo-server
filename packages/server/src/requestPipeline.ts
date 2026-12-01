@@ -242,6 +242,7 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
           schemaDerivedData.schema,
           requestContext.document,
           internals.laterValidationRules,
+          internals.validationOptions,
         );
       }
 
@@ -534,6 +535,10 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
       variableValues: request.variables,
       operationName: request.operationName,
       fieldResolver: internals.fieldResolver,
+      // `validationOptions.hideSuggestions` is graphql-js's own option for
+      // leaving "Did you mean ...?" suggestions out of validation errors; we
+      // forward it here too, so it also covers variable coercion errors.
+      hideSuggestions: internals.validationOptions.hideSuggestions,
       options: internals.executionOptions,
     });
     if (!('schema' in validatedArgs)) {

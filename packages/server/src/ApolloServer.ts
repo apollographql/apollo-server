@@ -163,7 +163,6 @@ export interface ApolloServerInternals<TContext extends BaseContext> {
   rootValue?: ((parsedQuery: DocumentNode) => unknown) | unknown;
   validationRules: Array<ValidationRule>;
   laterValidationRules?: Array<ValidationRule>;
-  hideSchemaDetailsFromClientErrors: boolean;
   fieldResolver?: GraphQLFieldResolver<any, TContext>;
   stringifyResult: (
     value: FormattedExecutionResult,
@@ -266,9 +265,6 @@ export class ApolloServer<in out TContext extends BaseContext = BaseContext> {
         };
 
     const introspectionEnabled = config.introspection ?? isDev;
-    const hideSchemaDetailsFromClientErrors =
-      config.hideSchemaDetailsFromClientErrors ?? false;
-
     // We continue to allow 'bounded' for backwards-compatibility with the AS3.9
     // API.
     this.cache =
@@ -305,7 +301,6 @@ export class ApolloServer<in out TContext extends BaseContext = BaseContext> {
       rootValue: config.rootValue,
       validationRules,
       laterValidationRules,
-      hideSchemaDetailsFromClientErrors,
       dangerouslyDisableValidation:
         config.dangerouslyDisableValidation ?? false,
       validationOptions: config.validationOptions ?? {},
@@ -840,12 +835,7 @@ export class ApolloServer<in out TContext extends BaseContext = BaseContext> {
   }
 
   private async addDefaultPlugins() {
-    const {
-      plugins,
-      apolloConfig,
-      nodeEnv,
-      hideSchemaDetailsFromClientErrors,
-    } = this.internals;
+    const { plugins, apolloConfig, nodeEnv } = this.internals;
     const isDev = nodeEnv !== 'production';
 
     const alreadyHavePluginWithInternalId = (id: InternalPluginId) =>
@@ -1003,17 +993,6 @@ export class ApolloServer<in out TContext extends BaseContext = BaseContext> {
       }
       plugin.__internal_installed_implicitly__ = true;
       plugins.push(plugin);
-    }
-
-    {
-      const alreadyHavePlugin =
-        alreadyHavePluginWithInternalId('DisableSuggestions');
-      if (hideSchemaDetailsFromClientErrors && !alreadyHavePlugin) {
-        const { ApolloServerPluginDisableSuggestions } = await import(
-          './plugin/disableSuggestions/index.js'
-        );
-        plugins.push(ApolloServerPluginDisableSuggestions());
-      }
     }
   }
 

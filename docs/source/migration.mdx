@@ -61,3 +61,16 @@ If you write plugins or integrations that process incremental responses, note th
 ## Remove `status400ForVariableCoercionErrors`
 
 Apollo Server 4 had a regression where operations with invalid variables (for example, a string provided for an `Int!` variable) received a 200 status code instead of 400. Apollo Server 5 fixed this by defaulting the `status400ForVariableCoercionErrors` constructor option to `true`, and logged a deprecation warning whenever a server set it to `false`. We did not hear from anyone who needed the `false` behavior, so we assume nobody relies on it. Apollo Server 6 removes the option: variable coercion errors always receive a 400 status code. If you pass this option to the `ApolloServer` constructor, remove it.
+
+## `hideSchemaDetailsFromClientErrors` is replaced by `validationOptions.hideSuggestions`
+
+Apollo Server 4 and 5 had a `hideSchemaDetailsFromClientErrors` constructor option that removed "Did you mean ...?" suggestions from validation errors by rewriting their messages. Apollo Server 6 removes that option. Instead, pass GraphQL.js's own option: `validationOptions: { hideSuggestions: true }`. Apollo Server 6 forwards it to execution as well, so it covers all suggestions GraphQL.js generates, including those in variable coercion errors (such as a misspelled input object field or enum value provided via variables), which the old option missed.
+
+```ts
+const server = new ApolloServer({
+  typeDefs,
+  resolvers,
+  // Apollo Server 4 and 5: hideSchemaDetailsFromClientErrors: true,
+  validationOptions: { hideSuggestions: true },
+});
+```

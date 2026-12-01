@@ -179,7 +179,9 @@ The default value is `false`.
 
 <td>
 
-If `true`, Apollo Server strips out "did you mean" suggestions when an operation fails validation.
+> Note: This option provided a workaround for a lack of configurability in older versions of GraphQL.js. Apollo Server 6 uses GraphQL.js 17, which lets you configure this natively, so this option does not exist in Apollo Server 6. In Apollo Server 6, use [`validationOptions`](#validationoptions) with `hideSuggestions: true` instead. That flag covers both validation errors and variable coercion errors; our workaround flag failed to hide suggestions in variable coercion errors.
+
+In Apollo Server 4 and 5, if `true`, Apollo Server leaves out "Did you mean ...?" suggestions from validation errors it sends to clients (such as a query for an unknown field). It does not affect variable coercion errors.
 
 For example, with this option set to `true`, an error would read `Cannot query field "help" on type "Query".`. With this option set to `false`, the same error would read `Cannot query field "help" on type "Query". Did you mean "hello"?`.
 
@@ -250,12 +252,15 @@ An array containing custom functions to use as additional [validation rules](htt
 
 An object that specifies options for GraphQL validation. This object is passed directly as the `options` argument to the GraphQL `validate` function. See the [GraphQL-JS documentation for `validate`](https://www.graphql-js.org/api-v16/validation/#validate).
 
+In Apollo Server 6, the `hideSuggestions` option (which leaves "Did you mean ...?" suggestions out of errors) is also forwarded to execution, so it covers variable coercion errors (such as a misspelled input object field or enum value in a variable) as well as validation errors. Apollo recommends `hideSuggestions: true` in production to avoid leaking information about your schema. (In Apollo Server 4 and 5, use [`hideSchemaDetailsFromClientErrors`](#hideschemadetailsfromclienterrors) instead.)
+
 ```js
 const server = new ApolloServer({
   typeDefs,
   resolvers,
   validationOptions: {
-    maxErrors: 10
+    maxErrors: 10,
+    hideSuggestions: true,
   },
 });
 ```
