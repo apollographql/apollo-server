@@ -22,6 +22,19 @@ export interface HTTPGraphQLRequest {
   // read by your body-parser or whatever. we poke at it to make it into
   // the right real type.
   body: unknown;
+  /**
+   * Optional. If provided, Apollo Server checks this signal at several points
+   * while processing the request (such as before parsing, validation, and
+   * execution) and forwards it to GraphQL.js execution, where resolvers can
+   * observe it via `info.getAbortSignal()`. If it is aborted
+   * before the response is complete, the request stops and fails with a
+   * `REQUEST_ABORTED` error. An integration that provides a
+   * signal should abort it when the client closes the connection before
+   * receiving a response (the integration test suite checks this) and may
+   * abort it for other reasons, such as a timeout. Plugins may also set or
+   * replace it in `requestDidStart`.
+   */
+  signal?: AbortSignal;
 }
 
 export interface HTTPGraphQLHead {

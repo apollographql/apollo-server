@@ -5,6 +5,7 @@ import {
   GraphQLError,
   validate,
   parse,
+  AbortedGraphQLExecutionError,
   experimentalExecuteRootSelectionSet,
   validateExecutionArgs,
   type ExecutionResult,
@@ -23,6 +24,7 @@ import {
   PersistedQueryNotFoundError,
   UserInputError,
   BadRequestError,
+  RequestAbortedError,
   ValidationError,
   SyntaxError,
   OperationResolutionError,
@@ -68,6 +70,7 @@ import type {
 } from './externalTypes/requestPipeline.js';
 import { HeaderMap } from './utils/HeaderMap.js';
 import { mapAsyncIterable } from './utils/mapAsyncIterable.js';
+import { completePendingOnAbort } from './utils/completePendingOnAbort.js';
 
 export const APQ_CACHE_PREFIX = 'apq:';
 
@@ -106,6 +109,10 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
   ).filter(isDefined);
 
   const request = requestContext.request;
+  // The integration's AbortSignal, if it provided one. Each phase that does
+  // real work checks it first, since plugin hooks (and the lookups before
+  // parsing) are awaited between phases.
+  const signal = request.http?.signal;
 
   let { query, extensions } = request;
 
@@ -203,6 +210,10 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
   // If we still don't have a document, we'll need to parse and validate it.
   // With success, we'll attempt to save it into the store for future use.
   if (!requestContext.document) {
+    if (signal?.aborted) {
+      return await sendErrorResponse([new RequestAbortedError(signal.reason)]);
+    }
+
     const parsingDidEnd = await invokeDidStartHook(
       requestListeners,
       async (l) =>
@@ -221,6 +232,10 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
       ]);
     }
     await parsingDidEnd();
+
+    if (signal?.aborted) {
+      return await sendErrorResponse([new RequestAbortedError(signal.reason)]);
+    }
 
     if (internals.dangerouslyDisableValidation !== true) {
       const validationDidEnd = await invokeDidStartHook(
@@ -500,6 +515,16 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
         executionListeners.map((l) => l.executionDidEnd?.(executionError)),
       );
 
+      if (executionError instanceof AbortedGraphQLExecutionError) {
+        // The request's abort signal fired mid-execution (usually because the
+        // client went away). graphql-js attaches whatever partial result it
+        // had, but nobody is waiting for it, so we discard it and respond
+        // with a single error that plugins can recognize.
+        return await sendErrorResponse([
+          new RequestAbortedError(executionError.cause),
+        ]);
+      }
+
       return await sendErrorResponse([ensureGraphQLError(executionError)]);
     }
 
@@ -539,6 +564,7 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
       // leaving "Did you mean ...?" suggestions out of validation errors; we
       // forward it here too, so it also covers variable coercion errors.
       hideSuggestions: internals.validationOptions.hideSuggestions,
+      abortSignal: request.http?.signal,
       options: internals.executionOptions,
     });
     if (!('schema' in validatedArgs)) {
@@ -555,6 +581,13 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
       return { singleResult: result };
     }
 
+    // If the signal is already aborted, experimentalExecuteRootSelectionSet
+    // throws its raw reason (via signal.throwIfAborted()) rather than an
+    // AbortedGraphQLExecutionError, so check for that case first. Keep this
+    // check synchronously right before the call.
+    if (signal?.aborted) {
+      throw new RequestAbortedError(signal.reason);
+    }
     const resultOrResults =
       await experimentalExecuteRootSelectionSet(validatedArgs);
     if ('initialResult' in resultOrResults) {
@@ -562,6 +595,7 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
         initialResult: resultOrResults.initialResult,
         subsequentResults: formatErrorsInSubsequentResults(
           resultOrResults.subsequentResults,
+          resultOrResults.initialResult.pending,
         ),
       };
     } else {
@@ -571,12 +605,34 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
 
   function formatErrorsInSubsequentResults(
     results: AsyncIterable<SubsequentIncrementalExecutionResult>,
+    initiallyPending: ReadonlyArray<{ id: string }>,
   ): FormattedExperimentalIncrementalExecutionResults['subsequentResults'] {
     // mapAsyncIterable (rather than an `async function*`) so that runHttpQuery
     // can `return()` the result without ever calling `next()` (when it rejects
     // the request with a 406 after execution), which is how `@stream` sources
     // get cleaned up.
-    return mapAsyncIterable(results, formatSubsequentResult);
+    const formatted = mapAsyncIterable(results, formatSubsequentResult);
+    if (!signal) {
+      return formatted;
+    }
+    // If the signal fires after the initial result has been sent, end the
+    // response with a final payload that completes every deferred fragment
+    // and stream still pending with a REQUEST_ABORTED error.
+    return completePendingOnAbort(
+      formatted,
+      initiallyPending,
+      signal,
+      (pendingIds) => {
+        const requestAbortedError = new RequestAbortedError(signal.reason);
+        return formatSubsequentResult({
+          hasNext: false,
+          completed: pendingIds.map((id) => ({
+            id,
+            errors: [requestAbortedError],
+          })),
+        });
+      },
+    );
   }
 
   async function formatSubsequentResult(

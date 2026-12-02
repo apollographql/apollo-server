@@ -106,6 +106,54 @@ describe('Typings: TContext inference', () => {
 });
 
 describe('Configuration', () => {
+  // The integration testsuite tolerates integrations without a request
+  // AbortSignal; this checks that ours actually provides one.
+  it('aborts execution when the client disconnects', async () => {
+    let resolverStarted!: () => void;
+    const started = new Promise<void>((resolve) => (resolverStarted = resolve));
+    let sawAbort!: (saw: boolean) => void;
+    const abortSeen = new Promise<boolean>((resolve) => (sawAbort = resolve));
+    const server = new ApolloServer({
+      typeDefs: 'type Query { hang: String }',
+      resolvers: {
+        Query: {
+          hang(_source: unknown, _args: unknown, _context: unknown, info) {
+            resolverStarted();
+            return new Promise<string>((resolve) => {
+              const timer = setTimeout(() => {
+                sawAbort(false);
+                resolve('no abort');
+              }, 2000);
+              info.getAbortSignal()?.addEventListener('abort', () => {
+                clearTimeout(timer);
+                sawAbort(true);
+                resolve('aborted');
+              });
+            });
+          },
+        },
+      },
+    });
+    const { url } = await startStandaloneServer(server, {
+      listen: { port: 0 },
+    });
+    try {
+      const controller = new AbortController();
+      const fetchPromise = fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: '{ hang }' }),
+        signal: controller.signal,
+      });
+      await started;
+      controller.abort();
+      await expect(fetchPromise).rejects.toThrow(/abort/i);
+      expect(await abortSeen).toBe(true);
+    } finally {
+      await server.stop();
+    }
+  });
+
   it('allows > 100KiB bodies to be sent (body-parser default)', async () => {
     const server = new ApolloServer({
       typeDefs: `type Query { hello: String }`,

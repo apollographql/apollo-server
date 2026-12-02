@@ -74,3 +74,6 @@ const server = new ApolloServer({
   validationOptions: { hideSuggestions: true },
 });
 ```
+## Cancelled requests end with `REQUEST_ABORTED`
+
+With `startStandaloneServer`, an operation whose client disconnects before the response is finished now stops executing and ends with a `REQUEST_ABORTED` error, where Apollo Server 5 let it run to completion. You may see that error in logs and in plugins' error hooks (including usage reporting). Other integrations behave this way only once they provide the new optional `signal` on `HTTPGraphQLRequest`; see [building integrations](./integrations/building-integrations#construct-the-httpgraphqlrequest-object).

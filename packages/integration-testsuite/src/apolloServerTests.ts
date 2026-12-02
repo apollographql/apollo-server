@@ -15,11 +15,14 @@ import {
   printSchema,
   type FieldNode,
   type GraphQLFormattedError,
+  type GraphQLResolveInfo,
   GraphQLScalarType,
   buildSchema,
 } from 'graphql';
 
 import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client';
+import { GraphQL17Alpha9Handler } from '@apollo/client/incremental';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { createPersistedQueryLink } from '@apollo/client/link/persisted-queries';
 
 import {
@@ -2201,6 +2204,98 @@ export function defineIntegrationTestSuiteApolloServerTests(
       });
     });
 
+    (options.noIncrementalDelivery ? describe.skip : describe)(
+      'incremental delivery with Apollo Client',
+      () => {
+        const typeDefs = `#graphql
+          directive @defer(if: Boolean! = true, label: String) on FRAGMENT_SPREAD | INLINE_FRAGMENT
+          type Query {
+            testString: String
+            deferredString: String
+          }
+        `;
+        const query = gql`
+          {
+            testString
+            ... @defer {
+              deferredString
+            }
+          }
+        `;
+        function createClient(uri: string) {
+          return new ApolloClient({
+            cache: new InMemoryCache(),
+            link: createHttpLink({ uri, fetch } as any),
+            incrementalHandler: new GraphQL17Alpha9Handler(),
+          });
+        }
+
+        it('delivers a deferred fragment', async () => {
+          const uri = await createServerAndGetUrl({
+            typeDefs,
+            resolvers: {
+              Query: {
+                testString: () => 'it works',
+                deferredString: async () => {
+                  await new Promise((resolve) => setTimeout(resolve, 10));
+                  return 'we waited';
+                },
+              },
+            },
+          });
+          const result = await createClient(uri).query({
+            query,
+            fetchPolicy: 'no-cache',
+          });
+          expect(result.error).toBeUndefined();
+          expect(result.data).toEqual({
+            __typename: 'Query',
+            testString: 'it works',
+            deferredString: 'we waited',
+          });
+        });
+
+        it('reports REQUEST_ABORTED for a deferred fragment when the request is aborted', async () => {
+          let abortRequest!: () => void;
+          const uri = await createServerAndGetUrl({
+            typeDefs,
+            resolvers: {
+              Query: {
+                testString: () => 'it works',
+                // Aborts the request from inside the deferred field, after the
+                // initial payload has been sent, and never resolves.
+                deferredString: () =>
+                  new Promise(() => {
+                    abortRequest();
+                  }),
+              },
+            },
+            plugins: [
+              {
+                async requestDidStart({ request }) {
+                  const controller = new AbortController();
+                  request.http!.signal = controller.signal;
+                  abortRequest = () => controller.abort();
+                },
+              },
+            ],
+          });
+          const result = await createClient(uri).query({
+            query,
+            fetchPolicy: 'no-cache',
+            errorPolicy: 'all',
+          });
+          expect(result.error).toBeInstanceOf(CombinedGraphQLErrors);
+          expect((result.error as CombinedGraphQLErrors).errors).toEqual([
+            {
+              message: 'The request was aborted before it finished.',
+              extensions: { code: 'REQUEST_ABORTED' },
+            },
+          ]);
+        });
+      },
+    );
+
     describe('Persisted Queries', () => {
       let uri: string;
       const query = gql`
@@ -2899,6 +2994,68 @@ export function defineIntegrationTestSuiteApolloServerTests(
           expect(v2.data).toEqual({ testString2: '2' });
           expect(v3.data).toEqual({ testString3: '3' });
         });
+      });
+    });
+
+    describe('request cancellation', () => {
+      // Integrations may pass an AbortSignal on HTTPGraphQLRequest that they
+      // abort when the client disconnects. A plugin tells us whether this one
+      // did; if so, dropping the client mid-execution must reach the resolver,
+      // and if not, there is nothing to cancel and the request just completes.
+      it('aborts execution when the client disconnects, if the integration provides an AbortSignal', async () => {
+        let integrationProvidesSignal: boolean | undefined;
+        const resolverStarted = resolvable();
+        const resolverSawAbort = resolvable();
+        const uri = await createServerAndGetUrl({
+          typeDefs: 'type Query { hang: String }',
+          resolvers: {
+            Query: {
+              hang(
+                _source: unknown,
+                _args: unknown,
+                _context: unknown,
+                info: GraphQLResolveInfo,
+              ) {
+                resolverStarted.resolve();
+                if (!integrationProvidesSignal) {
+                  return 'no signal';
+                }
+                return new Promise<string>((resolve) => {
+                  info.getAbortSignal()?.addEventListener('abort', () => {
+                    resolverSawAbort.resolve();
+                    resolve('aborted');
+                  });
+                });
+              },
+            },
+          },
+          plugins: [
+            {
+              async requestDidStart({ request }) {
+                integrationProvidesSignal = request.http?.signal !== undefined;
+              },
+            },
+          ],
+        });
+
+        const controller = new AbortController();
+        const fetchPromise = fetch(uri, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ query: '{ hang }' }),
+          signal: controller.signal,
+        });
+        await resolverStarted;
+        if (!integrationProvidesSignal) {
+          const response = await fetchPromise;
+          expect(await response.json()).toEqual({
+            data: { hang: 'no signal' },
+          });
+          return;
+        }
+        controller.abort();
+        await expect(fetchPromise).rejects.toThrow(/abort/i);
+        await resolverSawAbort;
       });
     });
 
