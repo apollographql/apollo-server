@@ -80,5 +80,32 @@
       matchUpdateTypes: ["major"],
       groupName: "rollup",
     },
+    // Upgrades we are deliberately not taking (decided while doing the Apollo
+    // Server 6 dependency sweep, #8254). Each rule says what would let us lift it.
+    {
+      // nock 15 is ESM-only and (since 15.0.4) requires Node >=22.20, while
+      // our floor is 22.18 and our tests run as CommonJS under ts-jest.
+      matchPackageNames: ["nock"],
+      allowedVersions: "<15",
+    },
+    {
+      // content-type 3 is ESM-only; @apollo/server ships CommonJS.
+      matchPackageNames: ["content-type"],
+      allowedVersions: "<3",
+    },
+    {
+      // TypeScript 7 (the native compiler) is excluded by the peer ranges of
+      // ts-jest and of typescript-eslint, which is tracking tsgo support in
+      // https://github.com/typescript-eslint/typescript-eslint/issues/10940.
+      matchPackageNames: ["typescript"],
+      allowedVersions: "<7",
+    },
+    {
+      // The changesets release tooling (CLI, changelog generator, and the
+      // GitHub action) moves together and affects how we publish, so review it
+      // as one PR rather than mixed into other upgrades.
+      matchPackageNames: ["@changesets/cli", "@changesets/changelog-github", "changesets/action"],
+      groupName: "changesets",
+    },
   ]
 }
