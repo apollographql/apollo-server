@@ -2234,6 +2234,55 @@ export function defineIntegrationTestSuiteApolloServerTests(
       });
     });
 
+    describe('malformed requests', () => {
+      it('responds with an error to a request target that is not a valid URL', async () => {
+        const uri = await createServerAndGetUrl({
+          typeDefs: `type Query { hello: String }`,
+          resolvers: { Query: { hello: () => 'world' } },
+        });
+        const { hostname, port } = new URL(uri);
+
+        function request(
+          options: http.RequestOptions,
+          body?: string,
+        ): Promise<{ status: number | undefined; body: string }> {
+          return new Promise((resolve, reject) => {
+            const req = http.request({ hostname, port, ...options }, (res) => {
+              let data = '';
+              res.setEncoding('utf8');
+              res.on('data', (chunk) => {
+                data += chunk;
+              });
+              res.on('end', () =>
+                resolve({ status: res.statusCode, body: data }),
+              );
+            });
+            req.on('error', reject);
+            req.end(body);
+          });
+        }
+
+        // Node's HTTP parser accepts this request target, but `url.parse`
+        // throws on it. (`fetch` refuses to send an invalid URL at all;
+        // `http.request` sends `path` verbatim.)
+        const { status } = await request({ method: 'GET', path: 'http://[' });
+        expect(status).toBeGreaterThanOrEqual(400);
+        expect(status).toBeLessThan(600);
+
+        // The server is still up and serving.
+        const ok = await request(
+          {
+            method: 'POST',
+            path: '/',
+            headers: { 'content-type': 'application/json' },
+          },
+          JSON.stringify({ query: '{ hello }' }),
+        );
+        expect(ok.status).toBe(200);
+        expect(JSON.parse(ok.body)).toEqual({ data: { hello: 'world' } });
+      });
+    });
+
     describe('Persisted Queries', () => {
       let uri: string;
       const query = gql`
