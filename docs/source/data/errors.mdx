@@ -152,6 +152,19 @@ This occurs when a request containing multiple named operations doesn't specify 
 <tr>
 <td>
 
+###### `REQUEST_ABORTED`
+
+</td>
+<td>
+
+New in Apollo Server 6. The request's `AbortSignal` was aborted before the response was finished, so Apollo Server stopped processing the request at one of the points where it checks the signal (such as before parsing, validation, or execution) and the response contains only this error. If the signal is aborted after the initial payload of an incremental delivery response has been sent, the response instead ends with a final payload that completes each still-pending deferred fragment or stream with this error. Integrations typically abort the signal because the client disconnected, in which case nobody receives the response; an integration or plugin that aborts the signal for its own reasons (a timeout, say) while the client is still connected sends it this error. Either way, plugins and logs can distinguish cancelled requests from failures.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 ###### `BAD_REQUEST`
 
 </td>

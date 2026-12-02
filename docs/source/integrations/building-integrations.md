@@ -154,8 +154,11 @@ interface HTTPGraphQLRequest {
   headers: HeaderMap; // the `HeaderMap` class is exported by @apollo/server
   search: string;
   body: unknown;
+  signal?: AbortSignal;
 }
 ```
+
+The optional `signal` (new in Apollo Server 6) lets your integration tell Apollo Server to abort execution. If you provide an `AbortSignal`, Apollo Server checks it at several points while processing the request (such as before parsing, validation, and execution) and forwards it to GraphQL.js execution: resolvers can observe it via `info.getAbortSignal()`, and execution stops when it fires (the request then fails with a `REQUEST_ABORTED` error, which plugins can observe and which a still-connected client receives as a normal error response). Abort it when the client disconnects before the response is finished; the [integration test suite](#additional-resources) checks this by dropping a client mid-execution and expecting the abort to reach the resolver, and checks nothing about the signal if you do not provide one. You may also abort it for other reasons, such as a timeout. Plugins can also set or replace this signal on `requestContext.request.http.signal` in `requestDidStart`, so an integration that does not provide one does not prevent a plugin from adding one.
 
 Apollo Server handles the logic of `GET` vs. `POST`, relevant headers, and
 whether to look in `body` or `search` for the GraphQL-specific parts of the

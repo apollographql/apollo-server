@@ -2526,6 +2526,69 @@ content-type: application/json; charset=utf-8\r
             "
           `);
         });
+
+        it('completes pending parts with REQUEST_ABORTED when a plugin aborts the request after the first payload', async () => {
+          let abortRequest!: () => void;
+          const app = await createApp({
+            typeDefs,
+            resolvers,
+            plugins: [
+              {
+                // Like a timeout plugin: provide (or replace) the request's
+                // signal, and abort it later.
+                async requestDidStart({ request }) {
+                  const controller = new AbortController();
+                  request.http!.signal = controller.signal;
+                  abortRequest = () => controller.abort();
+                },
+              },
+            ],
+          });
+          const gotFirstChunkBarrier = resolvable();
+          const resPromise = request(app)
+            .post('/')
+            .set(
+              'accept',
+              'multipart/mixed; incrementalSpec=v0.2, application/json',
+            )
+            .parse((res, fn) => {
+              res.text = '';
+              res.setEncoding('utf8');
+              res.on('data', (chunk) => {
+                res.text += chunk;
+                if (
+                  res.text.includes('it works') &&
+                  res.text.endsWith('---\r\n')
+                ) {
+                  gotFirstChunkBarrier.resolve();
+                }
+              });
+              res.on('end', fn);
+            })
+            .send({
+              query: '{ testString ... @defer { barrierString } }',
+            })
+            .then((r) => r);
+
+          // Abort once the first payload has been received, while the deferred
+          // field is still blocked on its barrier.
+          await gotFirstChunkBarrier;
+          abortRequest();
+
+          const res = await resPromise;
+          expect(res.status).toEqual(200);
+          expect(res.header['content-type']).toEqual(
+            'multipart/mixed; boundary="-"; incrementalSpec=v0.2',
+          );
+          expect(res.text).toEqual(
+            '\r\n---\r\ncontent-type: application/json; charset=utf-8\r\n\r\n' +
+              '{"data":{"testString":"it works"},"pending":[{"id":"0","path":[]}],"hasNext":true}' +
+              '\r\n---\r\ncontent-type: application/json; charset=utf-8\r\n\r\n' +
+              '{"hasNext":false,"completed":[{"id":"0","errors":[{"message":"The request was aborted before it finished.","extensions":{"code":"REQUEST_ABORTED"}}]}]}' +
+              '\r\n-----\r\n',
+          );
+          barrierStringBarrier.resolve();
+        });
       },
     );
 
