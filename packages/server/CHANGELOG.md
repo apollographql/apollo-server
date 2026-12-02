@@ -1,5 +1,11 @@
 # @apollo/server
 
+## 5.5.4
+
+### Patch Changes
+
+- [#8275](https://github.com/apollographql/apollo-server/pull/8275) [`5268544`](https://github.com/apollographql/apollo-server/commit/5268544a143acf78752cae1c06665f4ac1b7e3cb) Thanks [@glasser](https://github.com/glasser)! - Fix a bug where `startStandaloneServer` could crash the Node process on a request whose target cannot be parsed as a URL; such requests now receive a 400 response. See [advisory GHSA-xf7q-mfv9-cvhx](https://github.com/apollographql/apollo-server/security/advisories/GHSA-xf7q-mfv9-cvhx) for more details.
+
 ## 5.5.3
 
 ### Patch Changes
