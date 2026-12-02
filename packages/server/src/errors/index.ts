@@ -23,12 +23,12 @@ export enum ApolloServerValidationErrorCode {
  * adds context such as the `path` to the field in the operation. If you'd like
  * to look directly at the original error thrown in the resolver (with whatever
  * data is on that error object, but without fields like `path`), you can use
- * this function. Note that other GraphQLErrors that contain `originalError`
- * (like parse errors) are not unwrapped by this function.
+ * this function. Note that other GraphQLErrors that have a `cause` (like
+ * parse errors) are not unwrapped by this function.
  */
 export function unwrapResolverError(error: unknown): unknown {
-  if (error instanceof GraphQLError && error.path && error.originalError) {
-    return error.originalError;
+  if (error instanceof GraphQLError && error.path && error.cause != null) {
+    return error.cause;
   }
   return error;
 }

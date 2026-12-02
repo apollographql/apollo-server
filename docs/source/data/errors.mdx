@@ -342,7 +342,7 @@ This results in a response like the following:
 
 ## Omitting or including `stacktrace`
 
-The `stacktrace` error field is useful while developing and debugging your server, but you probably don't want to expose it to clients in production.
+The `stacktrace` error field is useful while developing and debugging your server, but you probably don't want to expose it to clients in production. In Apollo Server 6 and later, it also includes the stack traces of the error's `cause` chain (errors created with `new Error(message, { cause })`, and the original error behind an error that Apollo Server wrapped), each introduced by a `Caused by:` line.
 
 By default, Apollo Server _omits_ the `stacktrace` field if the `NODE_ENV` environment variable is set to either `production` or `test`.
 

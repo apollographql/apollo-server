@@ -491,7 +491,7 @@ You can also manually call `stop()` in other contexts. Note that `stop()` is asy
 
 <td>
 
-If `true`, stack traces are included in GraphQL responses when errors occur.
+If `true`, stack traces are included in GraphQL responses when errors occur. In Apollo Server 6 and later, the `stacktrace` extension also includes the stack traces of the error's `cause` chain, each introduced by a `Caused by:` line.
 
 Defaults to `true` unless the `NODE_ENV` environment variable is `production` or `test`.
 

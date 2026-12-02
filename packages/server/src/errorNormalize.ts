@@ -74,15 +74,36 @@ export function normalizeAndFormatErrors(
     }
 
     if (options.includeStacktraceInErrorResponses) {
-      // Note that if ensureGraphQLError created graphqlError from an
-      // originalError, graphqlError.stack will be the same as
-      // originalError.stack due to some special code in the GraphQLError
-      // constructor.
-      extensions.stacktrace = graphqlError.stack?.split('\n');
+      extensions.stacktrace = stacktraceWithCauses(graphqlError);
     }
 
     return { ...graphqlError.toJSON(), extensions };
   }
+}
+
+// The lines of the `stacktrace` extension: the error's own stack trace,
+// followed by the trace of each error in its `cause` chain, introduced by a
+// "Caused by:" line. graphql-js copies a resolver error's stack onto the
+// GraphQLError it wraps around it (and makes the resolver error its cause), so
+// a cause whose stack is identical to its parent's is not repeated.
+function stacktraceWithCauses(error: Error): string[] | undefined {
+  if (error.stack == null) {
+    return undefined;
+  }
+  const lines = error.stack.split('\n');
+  const seen = new Set<Error>([error]);
+  let previous: Error = error;
+  let cause: unknown = error.cause;
+  while (cause instanceof Error && !seen.has(cause)) {
+    seen.add(cause);
+    if (cause.stack != null && cause.stack !== previous.stack) {
+      const [first, ...rest] = cause.stack.split('\n');
+      lines.push(`Caused by: ${first}`, ...rest);
+    }
+    previous = cause;
+    cause = cause.cause;
+  }
+  return lines;
 }
 
 export function ensureError(maybeError: unknown): Error {
@@ -100,7 +121,7 @@ export function ensureGraphQLError(
   return error instanceof GraphQLError
     ? error
     : new GraphQLError(messagePrefixIfNotGraphQLError + error.message, {
-        originalError: error,
+        cause: error,
       });
 }
 
