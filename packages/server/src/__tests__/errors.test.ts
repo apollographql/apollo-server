@@ -29,6 +29,69 @@ describe('Errors', () => {
       // stacktrace should exist
       expect(error.extensions?.stacktrace).toBeDefined();
     });
+    it('includes the cause chain in the stacktrace', () => {
+      function throwingResolver() {
+        return new Error('thrown in a resolver', {
+          cause: new Error('socket closed'),
+        });
+      }
+      const thrown = throwingResolver();
+      const wrapped = new GraphQLError('Context creation failed', {
+        cause: thrown,
+      });
+      const [error] = normalizeAndFormatErrors([wrapped], {
+        includeStacktraceInErrorResponses: true,
+      }).formattedErrors;
+      const stacktrace = error.extensions?.stacktrace as string[];
+      const thrownLines = thrown.stack!.split('\n');
+      const socketLines = (thrown.cause as Error).stack!.split('\n');
+      expect(stacktrace).toEqual([
+        ...wrapped.stack!.split('\n'),
+        `Caused by: ${thrownLines[0]}`,
+        ...thrownLines.slice(1),
+        `Caused by: ${socketLines[0]}`,
+        ...socketLines.slice(1),
+      ]);
+      expect(stacktrace[0]).toBe('GraphQLError: Context creation failed');
+      expect(stacktrace).toContain('Caused by: Error: thrown in a resolver');
+      expect(stacktrace).toContain('Caused by: Error: socket closed');
+      expect(
+        stacktrace.find((line) => line.includes('throwingResolver')),
+      ).toBeDefined();
+    });
+
+    it('does not repeat a cause whose stack the wrapper already carries', () => {
+      const thrown = new Error('thrown in a resolver');
+      // graphql-js wraps resolver errors with `originalError`, which copies
+      // the stack onto the wrapper and sets it as the cause.
+      const located = new GraphQLError(thrown.message, {
+        path: ['a'],
+        originalError: thrown,
+      });
+      expect(located.stack).toBe(thrown.stack);
+      const [error] = normalizeAndFormatErrors([located], {
+        includeStacktraceInErrorResponses: true,
+      }).formattedErrors;
+      expect(error.extensions?.stacktrace).toEqual(thrown.stack!.split('\n'));
+    });
+
+    it('stops at a cycle in the cause chain', () => {
+      const a = new Error('a');
+      const b = new Error('b', { cause: a });
+      (a as { cause?: unknown }).cause = b;
+      const [error] = normalizeAndFormatErrors(
+        [new GraphQLError('w', { cause: a })],
+        {
+          includeStacktraceInErrorResponses: true,
+        },
+      ).formattedErrors;
+      const stacktrace = error.extensions?.stacktrace as string[];
+      expect(stacktrace.filter((l) => l.startsWith('Caused by:'))).toEqual([
+        'Caused by: Error: a',
+        'Caused by: Error: b',
+      ]);
+    });
+
     it('hides stacktrace by default', () => {
       const thrown = new Error(message);
       (thrown as any).key = key;

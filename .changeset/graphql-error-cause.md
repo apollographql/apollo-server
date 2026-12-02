@@ -1,0 +1,7 @@
+---
+'@apollo/server': minor
+---
+
+When `includeStacktraceInErrorResponses` is enabled (the default outside production), the `stacktrace` extension now includes the stack traces of the error's whole `cause` chain, not only the error's own. After the error's own trace, each cause's trace follows, introduced by a `Caused by:` line. (As a special case, a cause whose stack is identical to its parent's is skipped; `GraphQLError`s created with the deprecated `originalError` option instead of the standard `cause` option have this effect, and as of `graphql@17.1.0`, this includes errors thrown in resolvers.) So an error thrown in a context function now shows both where Apollo Server wrapped it and where it was thrown, and errors created with `new Error(message, { cause })` show their causes.
+
+Relatedly, Apollo Server now builds the `GraphQLError`s it creates (for parse, validation and variable-coercion failures, context-function and plugin errors, and request cancellation) with the standard JS `cause` option rather than with the GraphQL.js-specific now-deprecated `originalError`. This does not affect `GraphQLError`s produced by `graphql-js` itself, such as the `GraphQLError` that wraps errors thrown within resolvers. On the error objects themselves, as seen by plugins (`didEncounterErrors`) and `formatError`, the `stack` of such a wrapping error now points at where Apollo Server wrapped it; the original error's stack can be found on `error.cause.stack` (as well as `error.originalError.stack`).

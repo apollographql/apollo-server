@@ -26,7 +26,7 @@ export class SyntaxError extends GraphQLErrorWithCode {
       source: graphqlError.source,
       positions: graphqlError.positions,
       extensions: { http: newHTTPGraphQLHead(400), ...graphqlError.extensions },
-      originalError: graphqlError,
+      cause: graphqlError,
     });
   }
 }
@@ -42,7 +42,7 @@ export class ValidationError extends GraphQLErrorWithCode {
           http: newHTTPGraphQLHead(400),
           ...graphqlError.extensions,
         },
-        originalError: graphqlError.originalError ?? graphqlError,
+        cause: graphqlError.cause ?? graphqlError,
       },
     );
   }
@@ -88,7 +88,7 @@ export class UserInputError extends GraphQLErrorWithCode {
   constructor(graphqlError: GraphQLError) {
     super(graphqlError.message, ApolloServerErrorCode.BAD_USER_INPUT, {
       nodes: graphqlError.nodes,
-      originalError: graphqlError.originalError ?? graphqlError,
+      cause: graphqlError.cause ?? graphqlError,
       extensions: graphqlError.extensions,
     });
   }
@@ -101,7 +101,7 @@ export class OperationResolutionError extends GraphQLErrorWithCode {
       ApolloServerErrorCode.OPERATION_RESOLUTION_FAILURE,
       {
         nodes: graphqlError.nodes,
-        originalError: graphqlError.originalError ?? graphqlError,
+        cause: graphqlError.cause ?? graphqlError,
         extensions: {
           http: newHTTPGraphQLHead(400),
           ...graphqlError.extensions,
@@ -116,7 +116,7 @@ export class RequestAbortedError extends GraphQLErrorWithCode {
     super(
       'The request was aborted before it finished.',
       ApolloServerErrorCode.REQUEST_ABORTED,
-      { originalError: cause instanceof Error ? cause : undefined },
+      { cause },
     );
   }
 }

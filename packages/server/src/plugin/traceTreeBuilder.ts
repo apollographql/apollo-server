@@ -123,10 +123,16 @@ export class TraceTreeBuilder {
       //
       // (That said, the error we used to throw here generally was hidden
       // anyway, for the same reason: it comes from a branch of execution that
-      // ends up not being included in the response. But
-      // https://github.com/graphql/graphql-js/pull/3529 means that this
-      // sometimes crashed execution anyway. Our error never caught any actual
+      // ends up not being included in the response. Under graphql 16 it could
+      // still crash the process, because a mix of sync and async errors in one
+      // selection set left a rejected promise unhandled (graphql-js #3528,
+      // fixed by #3706 in 17.0.0-alpha.3). Our error never caught any actual
       // problematic cases, so keeping it around doesn't really help.)
+      //
+      // graphql-js 17 behaves the same way by default. It can stop that
+      // leftover work early when execution is given an AbortSignal (which
+      // Apollo Server forwards from `HTTPGraphQLRequest.signal`), but nothing
+      // guarantees it, so we keep ignoring late fields here.
       return () => {};
     }
 
@@ -274,7 +280,7 @@ export class TraceTreeBuilder {
         source: err.source,
         positions: err.positions,
         path: err.path,
-        originalError: err.originalError,
+        cause: err.cause,
         extensions: rewrittenError.extensions || err.extensions,
       });
     }

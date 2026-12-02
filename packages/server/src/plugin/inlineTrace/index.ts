@@ -132,8 +132,10 @@ export function ApolloServerPluginInlineTrace(
           }
 
           const encodedUint8Array = Trace.encode(treeBuilder.trace).finish();
+          // A view over the encoded bytes rather than a copy: they are
+          // base64-encoded immediately below and never touched again.
           const encodedBuffer = Buffer.from(
-            encodedUint8Array,
+            encodedUint8Array.buffer,
             encodedUint8Array.byteOffset,
             encodedUint8Array.byteLength,
           );
