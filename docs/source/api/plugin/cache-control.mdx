@@ -89,6 +89,22 @@ This option was popular in Apollo Server 2 as a workaround for the problem solve
 <tr>
 <td>
 
+###### `validateDirectiveDefinition`
+
+`boolean`
+</td>
+<td>
+
+New in Apollo Server 6. By default, the plugin checks on startup that if your schema defines the `@cacheControl` directive, then it must match the [documented definition](../../performance/caching/#in-your-schema-static). If the definition differs, the server fails to start with an error that prints the expected definition. Most notably, the `scope` argument in the documented definition is non-null; in previous versions of Apollo Server, the documented definition had a nullable `scope` argument (though it was compatible with definitions with non-null `scope`).  So in Apollo Server 6, by default, you must explicitly choose `scope: PRIVATE` or `scope: PUBLIC` each time you use the `@cacheControl` directive.
+
+Set this to `false` to skip the check and allow different definitions.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
 ###### `calculateHttpHeaders`
 
 `boolean | 'if-cacheable'`
