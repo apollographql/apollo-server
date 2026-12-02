@@ -34,6 +34,20 @@ export interface StartStandaloneServerOptions<TContext extends BaseContext> {
 // so we allow for that, too
 const validCharset = /^utf-(8|((16|32)(le|be)?))$/i;
 
+// Node's HTTP parser accepts some request targets that `url.parse` rejects
+// (for example `GET http://[ HTTP/1.1`). Answer those with a 400 rather than
+// letting the error propagate.
+function searchFromRequestUrl(url: string): string {
+  try {
+    return urlParse(url).search ?? '';
+  } catch (err) {
+    throw Object.assign(new Error('Invalid request URL'), {
+      status: 400,
+      cause: err,
+    });
+  }
+}
+
 export async function startStandaloneServer(
   server: ApolloServer<BaseContext>,
   options?: StartStandaloneServerOptions<BaseContext> & {
@@ -90,36 +104,42 @@ export async function startStandaloneServer<TContext extends BaseContext>(
           return;
         }
 
-        const headers = new HeaderMap();
-        for (const [key, value] of Object.entries(req.headers)) {
-          if (value !== undefined) {
-            // Node headers can be an array or a single value. We join
-            // multi-valued headers with `, ` just like the Fetch API's `Headers`
-            // does. We assume that keys are already lower-cased (as per the Node
-            // docs on IncomingMessage.headers) and so we don't bother to lower-case
-            // them or combine across multiple keys that would lower-case to the
-            // same value.
-            headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+        let httpGraphQLRequest: HTTPGraphQLRequest;
+        try {
+          const headers = new HeaderMap();
+          for (const [key, value] of Object.entries(req.headers)) {
+            if (value !== undefined) {
+              // Node headers can be an array or a single value. We join
+              // multi-valued headers with `, ` just like the Fetch API's `Headers`
+              // does. We assume that keys are already lower-cased (as per the Node
+              // docs on IncomingMessage.headers) and so we don't bother to lower-case
+              // them or combine across multiple keys that would lower-case to the
+              // same value.
+              headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+            }
           }
+
+          // If the client goes away before we finish writing the response,
+          // tell Apollo Server so that execution can stop early.
+          const abortController = new AbortController();
+          res.once('close', () => {
+            if (!res.writableFinished) {
+              abortController.abort();
+            }
+          });
+
+          httpGraphQLRequest = {
+            // Note that method and url are guaranteed to exist for IncomingMessages coming from Servers.
+            method: req.method!.toUpperCase(),
+            headers,
+            search: searchFromRequestUrl(req.url!),
+            body: 'body' in req ? req.body : undefined,
+            signal: abortController.signal,
+          };
+        } catch (err) {
+          errorHandler(err);
+          return;
         }
-
-        // If the client goes away before we finish writing the response,
-        // tell Apollo Server so that execution can stop early.
-        const abortController = new AbortController();
-        res.once('close', () => {
-          if (!res.writableFinished) {
-            abortController.abort();
-          }
-        });
-
-        const httpGraphQLRequest: HTTPGraphQLRequest = {
-          // Note that method and url are guaranteed to exist for IncomingMessages coming from Servers.
-          method: req.method!.toUpperCase(),
-          headers,
-          search: urlParse(req.url!).search ?? '',
-          body: 'body' in req ? req.body : undefined,
-          signal: abortController.signal,
-        };
 
         server
           .executeHTTPGraphQLRequest({
