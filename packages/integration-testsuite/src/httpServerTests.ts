@@ -41,14 +41,8 @@ import type {
 import { HeaderMap } from '@apollo/server';
 import { ApolloServerPluginCacheControl } from '@apollo/server/plugin/cacheControl';
 import { ApolloServerPluginCacheControlDisabled } from '@apollo/server/plugin/disabled';
-import {
-  jest,
-  it,
-  describe,
-  expect,
-  beforeEach,
-  afterEach,
-} from '@jest/globals';
+import { jest, expect } from '@jest/globals';
+import type { IntegrationTestRunner } from './runner.js';
 import type { Mock, Spied } from 'jest-mock';
 import { cacheControlFromInfo } from '@apollo/cache-control-types';
 import {
@@ -266,12 +260,14 @@ const schema = new GraphQLSchema({
 });
 
 export function defineIntegrationTestSuiteHttpServerTests(
+  runner: IntegrationTestRunner,
   createServer: CreateServerForIntegrationTests,
   options: {
     serverIsStartedInBackground?: boolean;
     noIncrementalDelivery?: boolean;
   } = {},
 ) {
+  const { it, describe, beforeEach, afterEach } = runner;
   describe('httpServerTests.ts', () => {
     let didEncounterErrors: Mock<
       NonNullable<GraphQLRequestListener<BaseContext>['didEncounterErrors']>

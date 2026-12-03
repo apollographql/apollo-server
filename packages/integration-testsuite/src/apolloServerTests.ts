@@ -58,14 +58,8 @@ import {
   ApolloServerPluginUsageReportingDisabled,
 } from '@apollo/server/plugin/disabled';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
-import {
-  jest,
-  describe,
-  expect,
-  beforeEach,
-  afterEach,
-  it,
-} from '@jest/globals';
+import { jest, expect } from '@jest/globals';
+import type { IntegrationTestRunner } from './runner.js';
 import type { Mock } from 'jest-mock';
 import type {
   GatewayExecutor,
@@ -164,6 +158,7 @@ const makeGatewayMock = ({
 };
 
 export function defineIntegrationTestSuiteApolloServerTests(
+  runner: IntegrationTestRunner,
   createServerWithoutRememberingToCleanItUp: CreateServerForIntegrationTests,
   options: {
     // Serverless integrations tell us that they start in the background,
@@ -174,6 +169,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
     noIncrementalDelivery?: boolean;
   } = {},
 ) {
+  const { describe, beforeEach, afterEach, it } = runner;
   describe('apolloServerTests.ts', () => {
     let serverToCleanUp: ApolloServer | null = null;
     let extraCleanup: (() => Promise<void>) | null = null;
@@ -945,8 +941,8 @@ export function defineIntegrationTestSuiteApolloServerTests(
           return await reportIngress.listen();
         });
 
-        afterEach((done) => {
-          (reportIngress.stop() || Promise.resolve()).then(() => done());
+        afterEach(async () => {
+          await reportIngress.stop();
         });
 
         describe('traces', () => {
