@@ -4,6 +4,13 @@
     "target": "es2024",
     "module": "esnext",
     "moduleResolution": "bundler",
+    // Keep resolving packages through their main/types fields rather than
+    // their exports maps, as the (deprecated) node resolution did. graphql
+    // ships separate .d.ts and .d.mts declarations and exports-aware
+    // resolution hands ESM-mode files the .d.mts copy and CommonJS
+    // dependencies' declarations (such as @apollo/gateway's) the .d.ts copy,
+    // so one program sees two unrelated GraphQLSchema types.
+    "resolvePackageJsonExports": false,
     "esModuleInterop": true,
     "sourceMap": true,
     "declaration": true,
