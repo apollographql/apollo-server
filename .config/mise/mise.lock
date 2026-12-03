@@ -74,7 +74,6 @@ url = "https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip"
 [[tools.npm]]
 version = "11.21.3"
 backend = "aqua:npm/cli"
-unsupported_platforms = ["windows-x64"]
 
 [tools.npm."platforms.linux-arm64"]
 checksum = "sha256:ee5fc68e724c4bdba38db9d96d9c661d4e736e4be7001ae44d2fbbaa52159514"
