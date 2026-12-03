@@ -2,8 +2,6 @@
   extends: [
     "github>apollographql/renovate-config-apollo-open-source:default.json5",
     "group:monorepos",
-    "group:jestPlusTSJest",
-    "group:jestPlusTypes",
     "helpers:pinGitHubActionDigests"
   ],
   // Override this value set in apollo-open-source back to the default.
@@ -97,12 +95,6 @@
     },
     // Upgrades we are deliberately not taking (decided while doing the Apollo
     // Server 6 dependency sweep, #8254). Each rule says what would let us lift it.
-    {
-      // nock 15 is ESM-only and (since 15.0.4) requires Node >=22.20, while
-      // our floor is 22.18 and our tests run as CommonJS under ts-jest.
-      matchPackageNames: ["nock"],
-      allowedVersions: "<15",
-    },
     {
       // content-type 3 is ESM-only; @apollo/server ships CommonJS.
       matchPackageNames: ["content-type"],

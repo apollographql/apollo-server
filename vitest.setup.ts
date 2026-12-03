@@ -1,19 +1,21 @@
+import { afterEach } from 'vitest';
+
 // It's awkward to read `npm test` output if it is littered with console logs.
-// This (from https://github.com/facebook/jest/issues/6121) makes the test fail
-// if it writes anything to console. (Feel free to set $ALLOW_CONSOLE if you are
-// logging while developing and want to see if your tests pass.)
+// This makes a test fail if it writes anything to the console. (Feel free to
+// set $ALLOW_CONSOLE if you are logging while developing and want to see if
+// your tests pass.)
 //
 // Typically you can turn off the info/debug in tests by passing a loglevel
 // logger with level WARN to the logger option to `new ApolloServer`.
 if (!process.env.ALLOW_CONSOLE) {
   let usedConsole = false;
-  ['log', 'error', 'warn', 'info', 'debug'].forEach((key) => {
+  for (const key of ['log', 'error', 'warn', 'info', 'debug'] as const) {
     const originalFn = console[key];
-    console[key] = (...args) => {
+    console[key] = (...args: unknown[]) => {
       usedConsole = true;
       originalFn(...args);
     };
-  });
+  }
 
   afterEach(() => {
     if (usedConsole) {
