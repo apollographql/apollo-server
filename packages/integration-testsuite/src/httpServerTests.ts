@@ -19,7 +19,7 @@ import {
   GraphQLString,
   type ValidationContext,
 } from 'graphql';
-import gql from 'graphql-tag';
+import { gql } from 'graphql-tag';
 import {
   InMemoryLRUCache,
   type KeyValueCache,

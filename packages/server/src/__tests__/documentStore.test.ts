@@ -1,6 +1,6 @@
 import assert from 'assert';
 import type { DocumentNode } from 'graphql';
-import gql from 'graphql-tag';
+import { gql } from 'graphql-tag';
 import { InMemoryLRUCache } from '@apollo/utils.keyvaluecache';
 import { ApolloServer } from '../index.js';
 import { vi, describe, it, expect } from 'vitest';

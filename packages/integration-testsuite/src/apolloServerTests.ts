@@ -47,7 +47,7 @@ import type {
   CreateServerForIntegrationTestsOptions,
   CreateServerForIntegrationTestsResult,
 } from './index.js';
-import gql from 'graphql-tag';
+import { gql } from 'graphql-tag';
 import {
   type ApolloServerPluginUsageReportingOptions,
   ApolloServerPluginUsageReporting,

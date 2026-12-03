@@ -11,7 +11,7 @@ import {
 } from '@apollo/usage-reporting-protobuf';
 import type { Logger } from '@apollo/utils.logger';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import gql from 'graphql-tag';
+import { gql } from 'graphql-tag';
 import nock from 'nock';
 import { ApolloServer } from '../../../ApolloServer.js';
 import type { BaseContext } from '../../../externalTypes/index.js';

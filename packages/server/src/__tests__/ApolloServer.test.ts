@@ -9,7 +9,7 @@ import {
   type TypedQueryDocumentNode,
   parse,
 } from 'graphql';
-import gql from 'graphql-tag';
+import { gql } from 'graphql-tag';
 import type { ApolloServerOptions } from '../index.js';
 import { ApolloServer, HeaderMap } from '../index.js';
 import type {
