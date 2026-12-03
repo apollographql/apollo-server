@@ -12,7 +12,6 @@ import {
 import { pluginsEnabledForSchemaResolvers } from '../../../utils/schemaInstrumentation';
 import nock from 'nock';
 import sumBy from 'lodash.sumby';
-import { gunzipSync } from 'zlib';
 import {
   ApolloServer,
   type GraphQLRequestContextDidResolveOperation,
@@ -83,8 +82,8 @@ describe('end-to-end', () => {
       }
       `;
 
-    let reportResolver: (report: string) => void;
-    const reportPromise = new Promise<string>((resolve) => {
+    let reportResolver: (report: Buffer) => void;
+    const reportPromise = new Promise<Buffer>((resolve) => {
       reportResolver = resolve;
     });
 
@@ -92,8 +91,8 @@ describe('end-to-end', () => {
 
     nockScope
       .post('/api/ingress/traces')
-      .reply(200, (_: any, requestBody: string) => {
-        reportResolver(requestBody);
+      .reply(200, async (request: Request) => {
+        reportResolver(Buffer.from(await request.arrayBuffer()));
         return 'ok';
       });
 
@@ -151,10 +150,8 @@ describe('end-to-end', () => {
     // operationCount it's helpful.
     await server.stop();
 
-    const report = await reportPromise.then((reportBody: string) => {
-      // nock returns binary bodies as hex strings
-      const gzipReportBuffer = Buffer.from(reportBody, 'hex');
-      const reportBuffer = gunzipSync(gzipReportBuffer);
+    const report = await reportPromise.then((reportBuffer: Buffer) => {
+      // nock decodes the gzip content-encoding before handing us the body.
       return Report.decode(reportBuffer);
     });
 

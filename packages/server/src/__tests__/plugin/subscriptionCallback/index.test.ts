@@ -668,12 +668,12 @@ describe('SubscriptionCallbackPlugin', () => {
         "SubscriptionManager[1234-cats]: Sending \`complete\` request to router",
         "SubscriptionManager[5678-dogs]: Sending \`complete\` request to router",
         "SubscriptionManager[1234-cats]: \`complete\` request successful",
+        "SubscriptionManager[5678-dogs]: \`complete\` request successful",
         "SubscriptionManager: Terminating subscriptions for ID: 1234-cats",
         "SubscriptionManager: Terminating heartbeat interval for http://mock-router-url.com",
-        "SubscriptionManager[1234-cats]: Subscription completed without errors",
-        "SubscriptionManager[5678-dogs]: \`complete\` request successful",
         "SubscriptionManager: Terminating subscriptions for ID: 5678-dogs",
         "SubscriptionManager: Terminating heartbeat interval for http://mock-router-url-2.com",
+        "SubscriptionManager[1234-cats]: Subscription completed without errors",
         "SubscriptionManager[5678-dogs]: Subscription completed without errors",
         "SubscriptionCallback: Successfully cleaned up outstanding subscriptions and heartbeat intervals.",
       ]
@@ -867,11 +867,11 @@ describe('SubscriptionCallbackPlugin', () => {
         "SubscriptionManager: Heartbeat request received invalid ID: 1234-cats",
         "SubscriptionManager: Terminating subscriptions for ID: 1234-cats",
         "SubscriptionManager: Terminating heartbeat interval for http://mock-router-url.com",
-        "SubscriptionManager[1234-cats]: Subscription completed without errors",
         "SubscriptionManager: Heartbeat received response for ID: 5678-dogs",
         "SubscriptionManager: Heartbeat request received invalid ID: 5678-dogs",
         "SubscriptionManager: Terminating subscriptions for ID: 5678-dogs",
         "SubscriptionManager: Terminating heartbeat interval for http://mock-router-url.com/5678-dogs",
+        "SubscriptionManager[1234-cats]: Subscription completed without errors",
         "SubscriptionManager[5678-dogs]: Subscription completed without errors",
         "TESTING: Triggering third update",
         "SubscriptionCallback: Server is shutting down. Cleaning up outstanding subscriptions and heartbeat intervals",
@@ -1128,11 +1128,11 @@ describe('SubscriptionCallbackPlugin', () => {
         "ERROR: SubscriptionManager[1234-cats]: Generator threw an error, terminating subscription: The subscription generator didn't catch this!",
         "SubscriptionManager[1234-cats]: Sending \`complete\` request to router with errors",
         "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
+        "SubscriptionManager: Heartbeat received response for ID: 1234-cats",
+        "SubscriptionManager: Heartbeat request successful, ID: 1234-cats",
         "SubscriptionManager[1234-cats]: \`complete\` request successful",
         "SubscriptionManager: Terminating subscriptions for ID: 1234-cats",
         "SubscriptionManager: Terminating heartbeat interval for http://mock-router-url.com",
-        "SubscriptionManager: Heartbeat received response for ID: 1234-cats",
-        "SubscriptionManager: Heartbeat request successful, ID: 1234-cats",
         "SubscriptionCallback: Server is shutting down. Cleaning up outstanding subscriptions and heartbeat intervals",
         "SubscriptionCallback: Successfully cleaned up outstanding subscriptions and heartbeat intervals.",
       ]
@@ -1274,9 +1274,9 @@ describe('SubscriptionCallbackPlugin', () => {
           "SubscriptionManager[1234-cats]: Sending \`complete\` request to router with errors",
           "SubscriptionCallback[1234-cats]: Responding to original subscription request",
           "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
-          "SubscriptionManager[1234-cats]: \`complete\` request successful",
           "SubscriptionManager: Heartbeat received response for ID: 1234-cats",
           "SubscriptionManager: Heartbeat request successful, ID: 1234-cats",
+          "SubscriptionManager[1234-cats]: \`complete\` request successful",
           "SubscriptionCallback: Server is shutting down. Cleaning up outstanding subscriptions and heartbeat intervals",
           "SubscriptionCallback: Successfully cleaned up outstanding subscriptions and heartbeat intervals.",
         ]
@@ -1345,16 +1345,16 @@ describe('SubscriptionCallbackPlugin', () => {
           "SubscriptionCallback[1234-cats]: Responding to original subscription request",
           "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
           "SubscriptionCallback: Server is shutting down. Cleaning up outstanding subscriptions and heartbeat intervals",
-          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (1 consecutive): network request error",
+          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (1 consecutive): fetch failed",
           "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
-          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (2 consecutive): network request error",
+          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (2 consecutive): fetch failed",
           "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
-          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (3 consecutive): network request error",
+          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (3 consecutive): fetch failed",
           "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
-          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (4 consecutive): network request error",
+          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (4 consecutive): fetch failed",
           "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
-          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (5 consecutive): network request error",
-          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed 5 times, terminating subscriptions and heartbeat interval: network request error",
+          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed (5 consecutive): fetch failed",
+          "ERROR: SubscriptionManager[1234-cats]: Heartbeat request failed 5 times, terminating subscriptions and heartbeat interval: fetch failed",
           "SubscriptionManager: Terminating subscriptions for ID: 1234-cats",
           "SubscriptionManager: Terminating heartbeat interval for http://mock-router-url.com",
           "SubscriptionManager[1234-cats]: Subscription completed without errors",
@@ -1525,8 +1525,8 @@ describe('SubscriptionCallbackPlugin', () => {
           [
             "SubscriptionCallback[1234-cats]: Received new subscription request",
             "SubscriptionManager[1234-cats]: Sending \`check\` request to router",
-            "WARN: SubscriptionManager[1234-cats]: Retrying \`check\` request (attempt 1) due to error: network request error",
-            "WARN: SubscriptionManager[1234-cats]: Retrying \`check\` request (attempt 2) due to error: network request error",
+            "WARN: SubscriptionManager[1234-cats]: Retrying \`check\` request (attempt 1) due to error: fetch failed",
+            "WARN: SubscriptionManager[1234-cats]: Retrying \`check\` request (attempt 2) due to error: fetch failed",
             "SubscriptionManager[1234-cats]: \`check\` request successful",
             "SubscriptionManager[1234-cats]: Starting new heartbeat interval for http://mock-router-url.com",
             "SubscriptionCallback[1234-cats]: Starting graphql-js subscription",
@@ -2081,9 +2081,28 @@ async function startSubscriptionServer(
 // * without the setImmediate, the upgrade from Nock v13 to Nock v14 changed
 //   some subtlety of the timing so that this resolved a bit before our code
 //   that processes the response runs.
-function promisifyNock(nock: nock.Scope) {
+// These resolve once nock has matched the request and produced its reply,
+// plus a tick for the plugin to handle the response. (nock emits its
+// `replied` event only when the client reads the whole response body, which
+// the plugin never does for these requests, so we hook the reply instead.)
+function replyAndResolve(
+  interceptor: nock.Interceptor,
+  statusCode: number,
+  responseBody?: any,
+) {
   return new Promise<void>((resolve) => {
-    nock.addListener('replied', () => {
+    interceptor.reply(statusCode, () => {
+      setImmediate(resolve);
+      return responseBody;
+    });
+  });
+}
+function replyWithErrorAndResolve(
+  interceptor: nock.Interceptor,
+  message: string,
+) {
+  return new Promise<void>((resolve) => {
+    interceptor.replyWithError(message).once('request', () => {
       setImmediate(resolve);
     });
   });
@@ -2110,7 +2129,7 @@ function mockRouterCheckResponse(opts?: {
     responseBody = undefined,
   } = opts ?? {};
 
-  return promisifyNock(
+  return replyAndResolve(
     nock(url)
       .matchHeader('content-type', 'application/json')
       .matchHeader('subscription-protocol', 'callback/1.0')
@@ -2119,8 +2138,9 @@ function mockRouterCheckResponse(opts?: {
         action: 'check',
         id,
         verifier,
-      })
-      .reply(statusCode, responseBody),
+      }),
+    statusCode,
+    responseBody,
   );
 }
 
@@ -2141,7 +2161,7 @@ function mockRouterCheckResponseWithError(opts?: {
     } = {},
   } = opts ?? {};
 
-  return promisifyNock(
+  return replyWithErrorAndResolve(
     nock(url)
       .matchHeader('content-type', 'application/json')
       .matchHeader('subscription-protocol', 'callback/1.0')
@@ -2150,8 +2170,8 @@ function mockRouterCheckResponseWithError(opts?: {
         action: 'check',
         id,
         verifier,
-      })
-      .replyWithError('network request error'),
+      }),
+    'network request error',
   );
 }
 
@@ -2172,7 +2192,7 @@ function mockRouterNextResponse(requestOpts: {
     statusCode = 200,
   } = requestOpts;
 
-  return promisifyNock(
+  return replyAndResolve(
     nock(url)
       .matchHeader('content-type', 'application/json')
       .post(path, {
@@ -2181,8 +2201,8 @@ function mockRouterNextResponse(requestOpts: {
         id,
         verifier,
         payload: { data: payload },
-      })
-      .reply(statusCode),
+      }),
+    statusCode,
   );
 }
 
@@ -2203,7 +2223,7 @@ function mockRouterCompleteResponse(requestOpts?: {
     statusCode = 200,
   } = requestOpts ?? {};
 
-  return promisifyNock(
+  return replyAndResolve(
     nock(url)
       .matchHeader('content-type', 'application/json')
       .post(path, {
@@ -2212,8 +2232,8 @@ function mockRouterCompleteResponse(requestOpts?: {
         id,
         verifier,
         ...(errors && { errors }),
-      })
-      .reply(statusCode),
+      }),
+    statusCode,
   );
 }
 
