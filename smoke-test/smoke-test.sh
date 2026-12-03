@@ -55,8 +55,7 @@ popd
 # Ensure basic TypeScript builds work.
 # (No cjs-node16 variant: TypeScript's `module: node16` cannot import an ESM-only
 # package; `nodenext` can, from TypeScript 5.8.)
-npx tsc --build tsconfig.{esm,cjs,cjs-nodenext}.json
-node generated/tsc/smoke-test.cjs
+npx tsc --build tsconfig.{esm,cjs-nodenext}.json
 node generated/tsc/variants/nodenext/smoke-test.cjs
 node generated/tsc/smoke-test.mjs
 

@@ -1,6 +1,9 @@
-import { vi } from 'vitest';
+import type { Logger } from '@apollo/utils.logger';
+import { vi, type Mock } from 'vitest';
 
-export function mockLogger() {
+export type MockLogger = { [K in keyof Logger]: Mock<Logger[K]> };
+
+export function mockLogger(): MockLogger {
   return {
     debug: vi.fn(),
     info: vi.fn(),

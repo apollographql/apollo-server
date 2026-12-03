@@ -4,8 +4,11 @@
   ],
   "compilerOptions": {
     "outDir": "generated/tsc",
+    // This variant models apps whose tsconfig uses bundler resolution (the
+    // usual setup with Vite, Next.js, esbuild and the like); the nodenext/
+    // directory covers apps that use Node's own resolution.
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "target": "ES2015",
     "esModuleInterop": true,
     "strict": true,

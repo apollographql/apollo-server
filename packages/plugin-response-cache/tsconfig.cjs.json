@@ -2,6 +2,10 @@
   "extends": ".",
   "compilerOptions": {
     "module": "commonjs",
+    // TypeScript refuses to pair module: commonjs with the nodenext resolution
+    // that tsconfig.base.json uses; bundler is the only other resolution that
+    // reads package exports.
+    "moduleResolution": "bundler",
     "outDir": "./dist/cjs"
   },
 }

@@ -96,13 +96,15 @@
     // Upgrades we are deliberately not taking (decided while doing the Apollo
     // Server 6 dependency sweep, #8254). Each rule says what would let us lift it.
     {
-      // content-type 3 is ESM-only; @apollo/server ships CommonJS.
+      // content-type 3 is ESM-only. For now we avoid ESM-only runtime
+      // dependencies (enforced by commonjs-compat/check.sh) in case we
+      // change our mind and go back to a dual CommonJS/ESM build.
       matchPackageNames: ["content-type"],
       allowedVersions: "<3",
     },
     {
-      // TypeScript 7 (the native compiler) is excluded by the peer ranges of
-      // ts-jest and of typescript-eslint, which is tracking tsgo support in
+      // TypeScript 7 (the native compiler) is excluded by the peer range of
+      // typescript-eslint, which is tracking tsgo support in
       // https://github.com/typescript-eslint/typescript-eslint/issues/10940.
       matchPackageNames: ["typescript"],
       allowedVersions: "<7",

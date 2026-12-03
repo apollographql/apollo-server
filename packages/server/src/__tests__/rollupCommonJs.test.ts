@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import commonjs from '@rollup/plugin-commonjs';
+import commonjsPlugin from '@rollup/plugin-commonjs';
 import path from 'path';
 import { rollup, type OutputOptions } from 'rollup';
+
+// @rollup/plugin-commonjs declares its types as CommonJS, so under nodenext
+// resolution the default import is typed as the module namespace rather than
+// the plugin factory that its ESM build (the one actually loaded) exports.
+const commonjs = commonjsPlugin as unknown as typeof commonjsPlugin.default;
 
 describe('@rollup/plugin-commonjs', () => {
   it('bundles into es6 without circular dependencies issues', async () => {
