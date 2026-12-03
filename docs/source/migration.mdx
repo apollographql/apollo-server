@@ -123,3 +123,19 @@ To migrate, change `scope: CacheControlScope` to `scope: CacheControlScope!` in 
 ## TypeScript build target changes
 
 Apollo Server 5 is compiled by the TypeScript compiler targeting the ES2023 standard. Apollo Server 6 is compiled targeting the ES2024 standard. This is not expected to cause any issues, because [Node.js v22 supports ES2024](https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping).
+
+## Integration test suite takes a test runner
+
+This section only matters if you maintain an [Apollo Server integration](./integrations/building-integrations) and test it with [`@apollo/server-integration-testsuite`](https://www.npmjs.com/package/@apollo/server-integration-testsuite).
+
+The test suite no longer depends on Jest: the `jest` and `@jest/globals` peer dependencies are gone, and `defineIntegrationTestSuite` takes the test runner as its first argument instead of using Jest's globals. Pass the `@jest/globals` module to keep using Jest (don't name the import `jest`, which Jest defines as a global), the `vitest` module to use Vitest, or `new NodeTestRunner()` from the package to use Node.js's built-in `node --test`:
+
+```ts
+import * as jestGlobals from '@jest/globals';
+import { defineIntegrationTestSuite } from '@apollo/server-integration-testsuite';
+
+// Apollo Server 5: defineIntegrationTestSuite(createServer, options);
+defineIntegrationTestSuite(jestGlobals, createServer, options);
+```
+
+The suite also no longer relies on `NODE_ENV` being `test`: every server it starts is given `nodeEnv: 'test'`. See the package's README for the details.
