@@ -4,7 +4,7 @@
 
 [tools]
 node = "26.14.0"
-"github:codecov/codecov-cli" = { version = "10.4.0", bin = "codecov-cli" }
+"github:codecov/codecov-cli" = { version = "v11.3.2", bin = "codecov-cli" }
 npm = "11.21"
 
 [env]
