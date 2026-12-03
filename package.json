@@ -48,7 +48,7 @@
     "@graphql-tools/schema": "11.0.10",
     "@rollup/plugin-commonjs": "29.0.3",
     "@types/async-retry": "1.4.9",
-    "@types/body-parser": "1.19.6",
+    "@types/body-parser": "2.2.0",
     "@types/content-type": "1.1.9",
     "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
