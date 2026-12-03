@@ -192,6 +192,7 @@ triaging
 tsbuildinfo
 tsconfig
 tsconfigs
+tsgo
 Turbopack
 typecheck
 typeis

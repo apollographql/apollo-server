@@ -1,4 +1,5 @@
-import importPlugin from 'eslint-plugin-import';
+import importX from 'eslint-plugin-import-x';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import tseslint from 'typescript-eslint';
 
 // We have enabled specific lint rules on this repo rather than enabling sets of
@@ -21,18 +22,15 @@ export default tseslint.config(
     extends: [
       // Enable typescript-eslint (without any enabled rules).
       tseslint.configs.base,
-      // Enable eslint-plugin-import's typescript configuration (without any
-      // enabled rules). We should be able to just write
-      // `importPlugin.flatConfigs.typescript` but there's a bug in the
-      // currently released version of the plugin (fix PR merged but unreleased)
-      // that doesn't actually enable the plugin when you use it, so this is a workaround.
-      // https://github.com/import-js/eslint-plugin-import/pull/3151#issuecomment-2902570482
-      {
-        ...importPlugin.flatConfigs.typescript,
-        name: `import/typescript`,
-        plugins: importPlugin.flatConfigs.recommended.plugins,
-      },
+      // Enable eslint-plugin-import-x's typescript configuration (without any
+      // enabled rules).
+      importX.flatConfigs.typescript,
     ],
+    settings: {
+      // Resolve imports with eslint-import-resolver-typescript, which
+      // understands TypeScript extension mapping (`./x.js` for `./x.ts`).
+      'import-x/resolver-next': [createTypeScriptImportResolver()],
+    },
     rules: {
       // Make sure we always use `import type` when we can get away with it.
       '@typescript-eslint/consistent-type-imports': [
@@ -49,10 +47,10 @@ export default tseslint.config(
     files: ['**/*.ts'],
     ignores: ['**/__tests__/**/*.ts'],
     rules: {
-      // Enable import/extensions on all TS files because our ESM builds require
+      // Enable import-x/extensions on all TS files because our ESM builds require
       // you to specify local imports as full paths with extensions. We don't
       // need this on tests because Jest doesn't require it.
-      'import/extensions': ['error', 'ignorePackages'],
+      'import-x/extensions': ['error', 'ignorePackages'],
       // Disallow importing a node module without it being specified in
       // package.json. We don't enable this for tests because we regularly
       // import packages from the top-level package.json in our tests, and
@@ -61,7 +59,7 @@ export default tseslint.config(
       // one".
 
       // https://github.com/import-js/eslint-plugin-import/issues/1913
-      'import/no-extraneous-dependencies': 'error',
+      'import-x/no-extraneous-dependencies': 'error',
     },
   },
 );
