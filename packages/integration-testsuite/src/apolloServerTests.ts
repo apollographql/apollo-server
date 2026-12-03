@@ -2282,9 +2282,9 @@ content-type: application/json; charset=utf-8\r
           });
         }
 
-        // Node's HTTP parser accepts this request target, but `url.parse`
-        // throws on it. (`fetch` refuses to send an invalid URL at all;
-        // `http.request` sends `path` verbatim.)
+        // Node's HTTP parser accepts this request target, but it is not a
+        // valid URL, so parsing it throws. (`fetch` refuses to send an invalid
+        // URL at all; `http.request` sends `path` verbatim.)
         const { status } = await request({ method: 'GET', path: 'http://[' });
         expect(status).toBeGreaterThanOrEqual(400);
         expect(status).toBeLessThan(600);

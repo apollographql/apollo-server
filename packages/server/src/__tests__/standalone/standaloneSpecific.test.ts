@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { encode } from 'iconv-lite';
+import http from 'http';
 import { ApolloServer } from '../..';
 import { startStandaloneServer } from '../../standalone';
 
@@ -329,4 +330,70 @@ describe('Configuration', () => {
       await server.stop();
     },
   );
+});
+
+describe('Request targets', () => {
+  let server: ApolloServer;
+  let hostname: string;
+  let port: string;
+
+  beforeEach(async () => {
+    server = new ApolloServer({
+      typeDefs: `type Query { hello: String }`,
+      resolvers: { Query: { hello: () => 'world' } },
+    });
+    const { url } = await startStandaloneServer(server, {
+      listen: { port: 0 },
+    });
+    ({ hostname, port } = new URL(url));
+  });
+
+  afterEach(async () => {
+    await server.stop();
+  });
+
+  // `fetch` normalizes the request target before sending it, so use
+  // `http.request`, which sends `path` verbatim.
+  function get(
+    path: string,
+  ): Promise<{ status: number | undefined; body: string }> {
+    return new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          hostname,
+          port,
+          method: 'GET',
+          path,
+          headers: { 'apollo-require-preflight': 'true' },
+        },
+        (res) => {
+          let data = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => {
+            data += chunk;
+          });
+          res.on('end', () => resolve({ status: res.statusCode, body: data }));
+        },
+      );
+      req.on('error', reject);
+      req.end();
+    });
+  }
+
+  const query = `?query=${encodeURIComponent('{ hello }')}`;
+
+  it('reads the query string from an absolute-form request target', async () => {
+    // Requests that arrive through a proxy may use the absolute form.
+    const response = await get(`http://${hostname}:${port}/${query}`);
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ data: { hello: 'world' } });
+  });
+
+  it('reads the query string from a path starting with a double slash', async () => {
+    // A WHATWG URL parser given `//...` as a relative reference would treat it
+    // as scheme-relative and fail on the empty host.
+    const response = await get(`//${query}`);
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ data: { hello: 'world' } });
+  });
 });

@@ -4,7 +4,6 @@ import bodyParser from 'body-parser';
 import { parse as parseContentType } from 'content-type';
 import http, { type IncomingMessage, type ServerResponse } from 'http';
 import type { ListenOptions } from 'net';
-import { parse as urlParse } from 'url';
 import type { ApolloServer } from '../ApolloServer.js';
 import type {
   BaseContext,
@@ -34,12 +33,19 @@ export interface StartStandaloneServerOptions<TContext extends BaseContext> {
 // so we allow for that, too
 const validCharset = /^utf-(8|((16|32)(le|be)?))$/i;
 
-// Node's HTTP parser accepts some request targets that `url.parse` rejects
-// (for example `GET http://[ HTTP/1.1`). Answer those with a 400 rather than
-// letting the error propagate.
+// The request target is normally a path (`/graphql?query=...`), but it may also
+// be an absolute URL (`http://host/graphql?query=...`); either way we only want
+// its query string. A path is appended to a placeholder origin rather than
+// resolved against it, because the WHATWG parser would otherwise read a path
+// starting with `//` as a scheme-relative URL with an empty host. Node's HTTP
+// parser accepts some request targets that are not valid URLs (for example
+// `GET http://[ HTTP/1.1`); answer those with a 400 rather than letting the
+// error propagate.
 function searchFromRequestUrl(url: string): string {
   try {
-    return urlParse(url).search ?? '';
+    return url.startsWith('/')
+      ? new URL(`http://localhost${url}`).search
+      : new URL(url, 'http://localhost').search;
   } catch (err) {
     throw Object.assign(new Error('Invalid request URL'), {
       status: 400,
