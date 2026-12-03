@@ -1,11 +1,13 @@
 {
-  "extends": ".",
+  // See tsconfig.json in this directory.
+  "extends": "../packages/plugin-response-cache/tsconfig.json",
   "compilerOptions": {
     "module": "commonjs",
     // TypeScript refuses to pair module: commonjs with the nodenext resolution
     // that tsconfig.base.json uses; bundler is the only other resolution that
     // reads package exports.
     "moduleResolution": "bundler",
-    "outDir": "./dist/cjs"
+    "outDir": "../packages/plugin-response-cache/dist/cjs",
+    "tsBuildInfoFile": "../packages/plugin-response-cache/dist/cjs/tsconfig.tsbuildinfo",
   },
 }

@@ -16,6 +16,7 @@
     "test:smoke": "npm run test:smoke:prepare && npm run test:smoke:run",
     "test:smoke:prepare": "smoke-test/prepare.sh",
     "test:smoke:run": "smoke-test/smoke-test.sh",
+    "check:commonjs": "commonjs-compat/check.sh",
     "test:ci": "npm run coverage -- --maxWorkers=2 --reporter=default --reporter=junit --outputFile.junit=junit.xml",
     "coverage": "npm test -- --coverage",
     "codegen": "graphql-codegen",

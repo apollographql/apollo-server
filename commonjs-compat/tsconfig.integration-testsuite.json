@@ -1,11 +1,13 @@
 {
-  "extends": ".",
+  // See tsconfig.json in this directory.
+  "extends": "../packages/integration-testsuite/tsconfig.json",
   "compilerOptions": {
     "module": "commonjs",
     // TypeScript refuses to pair module: commonjs with the nodenext resolution
     // that tsconfig.base.json uses; bundler is the only other resolution that
     // reads package exports.
     "moduleResolution": "bundler",
-    "outDir": "./dist/cjs",
-  }
+    "outDir": "../packages/integration-testsuite/dist/cjs",
+    "tsBuildInfoFile": "../packages/integration-testsuite/dist/cjs/tsconfig.tsbuildinfo",
+  },
 }

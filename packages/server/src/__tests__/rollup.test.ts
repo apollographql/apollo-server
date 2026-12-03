@@ -8,12 +8,17 @@ import { rollup, type OutputOptions } from 'rollup';
 // the plugin factory that its ESM build (the one actually loaded) exports.
 const commonjs = commonjsPlugin as unknown as typeof commonjsPlugin.default;
 
-describe('@rollup/plugin-commonjs', () => {
-  it('bundles into es6 without circular dependencies issues', async () => {
+// Bundles the published (ESM) build with Rollup, with @rollup/plugin-commonjs
+// for the CommonJS dependencies, and evaluates the result: a circular import
+// between our modules would throw here.
+describe('rollup', () => {
+  it('bundles the ESM build without circular dependency issues', async () => {
     const outputOptions: OutputOptions = {
       exports: 'named',
       name: 'apollo',
       format: 'umd',
+      // The ESM build has dynamic imports; UMD output needs them inlined.
+      inlineDynamicImports: true,
     };
     const bundle = await rollup({
       input: path.resolve(
@@ -21,7 +26,7 @@ describe('@rollup/plugin-commonjs', () => {
         '..',
         '..',
         'dist',
-        'cjs',
+        'esm',
         'index.js',
       ),
       plugins: [commonjs()],
