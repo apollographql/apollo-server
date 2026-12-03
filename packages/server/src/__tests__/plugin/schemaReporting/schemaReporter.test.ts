@@ -7,7 +7,7 @@ import type {
   SchemaReportMutation,
   SchemaReportMutationVariables,
 } from '../../../plugin/schemaReporting/generated/operations';
-import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
 
 function mockReporterRequest(

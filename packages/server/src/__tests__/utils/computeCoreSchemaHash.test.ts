@@ -1,6 +1,6 @@
 import { printSchema, buildSchema } from 'graphql';
 import { computeCoreSchemaHash } from '../../utils/computeCoreSchemaHash.js';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 describe('Executable Schema Id', () => {
   const unsortedGQLSchemaDocument = `

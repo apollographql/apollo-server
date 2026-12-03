@@ -6,7 +6,7 @@ import {
 import { startStandaloneServer } from '@apollo/server/standalone';
 import ApolloServerPluginResponseCache from '../index.js';
 import request, { type Response } from 'supertest';
-import { jest, describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import { vi, describe, it, expect, beforeAll, afterAll } from 'vitest';
 
 describe('Response caching', () => {
   beforeAll(() => {
@@ -15,7 +15,7 @@ describe('Response caching', () => {
     // calculation). It's also used by the `FakeableTTLTestingCache` which is
     // implemented at the bottom of this file. See comments on the cache
     // implementation for more details.
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       doNotFake: [
         'hrtime',
         'nextTick',
@@ -36,7 +36,7 @@ describe('Response caching', () => {
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('basic caching', async () => {
@@ -185,7 +185,7 @@ describe('Response caching', () => {
     }
 
     // Cache hit partway to ttl.
-    jest.advanceTimersByTime(5 * 1000);
+    vi.advanceTimersByTime(5 * 1000);
     {
       const result = await fetch();
       expect(result.body.data.cached).toBe('value:cached');
@@ -195,7 +195,7 @@ describe('Response caching', () => {
     }
 
     // Cache miss after ttl.
-    jest.advanceTimersByTime(6 * 1000);
+    vi.advanceTimersByTime(6 * 1000);
     {
       const result = await fetch();
       expect(result.body.data.cached).toBe('value:cached');
@@ -445,7 +445,7 @@ describe('Response caching', () => {
     }
 
     // Let's expire the cache, and run again, not writing to the cache.
-    jest.advanceTimersByTime(15 * 1000);
+    vi.advanceTimersByTime(15 * 1000);
     {
       const result = await fetch({
         query: basicQuery,

@@ -1,6 +1,6 @@
 import type { GatewayInterface } from '@apollo/server-gateway-interface';
 import { makeExecutableSchema } from '@graphql-tools/schema';
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, vi } from 'vitest';
 import assert from 'assert';
 import {
   type FormattedExecutionResult,
@@ -313,7 +313,7 @@ const failToStartPlugin: ApolloServerPlugin<BaseContext> = {
 
 describe('ApolloServer start', () => {
   it('start throws on startup error and startupDidFail hook is called with error', async () => {
-    const startupDidFail = jest.fn(async () => {});
+    const startupDidFail = vi.fn(async () => {});
     const server = new ApolloServer({
       typeDefs,
       resolvers,

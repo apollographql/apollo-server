@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from 'vitest';
 import commonjs from '@rollup/plugin-commonjs';
 import path from 'path';
 import { rollup, type OutputOptions } from 'rollup';

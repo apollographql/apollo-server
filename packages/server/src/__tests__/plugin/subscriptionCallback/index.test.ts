@@ -15,8 +15,8 @@ import {
   describe,
   expect,
   it,
-  jest,
-} from '@jest/globals';
+  vi,
+} from 'vitest';
 import assert from 'assert';
 import { PubSub } from 'graphql-subscriptions';
 import nock from 'nock';
@@ -34,7 +34,7 @@ describe('SubscriptionCallbackPlugin', () => {
   beforeAll(() => {
     // This explicitly mocks only `setInterval` and `clearInterval` for the
     // heartbeat.
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       doNotFake: [
         'Date',
         'hrtime',
@@ -54,7 +54,7 @@ describe('SubscriptionCallbackPlugin', () => {
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   function buildHTTPGraphQLRequest(options: Partial<HTTPGraphQLRequest>) {
@@ -108,7 +108,7 @@ describe('SubscriptionCallbackPlugin', () => {
     const firstHeartbeat = mockRouterCheckResponse();
     // Advance timers to trigger the heartbeat once. This consumes the one
     // heartbeat mock from above.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     await firstHeartbeat;
 
     // Next we'll trigger some subscription events. In advance, we'll mock the 2
@@ -158,7 +158,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // The heartbeat should be cleaned up at this point. There is no second
     // heartbeat mock, so if it ticks again it'll throw an error.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     expect(logger.orderOfOperations).toMatchInlineSnapshot(`
       [
@@ -222,7 +222,7 @@ describe('SubscriptionCallbackPlugin', () => {
     expect(result.status).toEqual(200);
 
     // Advance timers to check heartbeat has been disabled.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     // Next we'll trigger some subscription events. In advance, we'll mock the 2
     // router responses.
@@ -330,7 +330,7 @@ describe('SubscriptionCallbackPlugin', () => {
     const firstHeartbeat = mockRouterCheckResponse();
     // Advance timers to trigger the heartbeat once. This consumes the one
     // heartbeat mock from above.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     await firstHeartbeat;
 
     // Next we'll trigger some subscription events. In advance, we'll mock the 2
@@ -380,7 +380,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // The heartbeat should be cleaned up at this point. There is no second
     // heartbeat mock, so if it ticks again it'll throw an error.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     expect(logger.orderOfOperations).toMatchInlineSnapshot(`
       [
@@ -448,7 +448,7 @@ describe('SubscriptionCallbackPlugin', () => {
     const firstHeartbeat = mockRouterCheckResponse();
     // Advance timers to trigger the heartbeat once. This consumes the one
     // heartbeat mock from above.
-    jest.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(2000);
     await firstHeartbeat;
 
     // Next we'll trigger some subscription events. In advance, we'll mock the 2
@@ -498,7 +498,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // The heartbeat should be cleaned up at this point. There is no second
     // heartbeat mock, so if it ticks again it'll throw an error.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     expect(logger.orderOfOperations).toMatchInlineSnapshot(`
       [
@@ -590,7 +590,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // Advance timers to trigger the heartbeat once. This consumes the
     // heartbeat mocks from above (one per router).
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     await heartbeats;
 
     // Next we'll trigger some subscription events. In advance, we'll mock the 2
@@ -646,7 +646,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // The heartbeat should be cleaned up at this point. There is no second
     // heartbeat mock, so if it ticks again it'll throw an error.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     expect(logger.orderOfOperations).toMatchInlineSnapshot(`
       [
@@ -766,7 +766,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // Advance timers to trigger the heartbeat. This consumes the one
     // heartbeat mock from above.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     await heartbeats;
 
     // Next we'll trigger some subscription events. In advance, we'll mock the
@@ -822,7 +822,7 @@ describe('SubscriptionCallbackPlugin', () => {
       }),
     ]);
 
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     await secondHeartbeats;
 
     // Trigger a 3rd update to make sure both subscriptions are cancelled.
@@ -841,7 +841,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // The heartbeat should be cleaned up at this point. There is no remaining
     // heartbeat mock, so if it ticks again it'll throw an error.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     await server.stop();
 
@@ -932,7 +932,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // Advance timers to trigger the heartbeat. This consumes the one
     // heartbeat mock from above.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
     await heartbeat;
 
     // Next we'll trigger some subscription events. In advance, we'll mock the
@@ -1068,7 +1068,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
     // The heartbeat should be cleaned up at this point. There is no remaining
     // heartbeat mock, so if it ticks again it'll throw an error.
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     // When we shutdown the server, we'll stop listening for subscription
     // updates, await unresolved requests, and send a `complete` request to the
@@ -1128,7 +1128,7 @@ describe('SubscriptionCallbackPlugin', () => {
     );
     expect(result.status).toEqual(200);
 
-    jest.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(5000);
 
     await completeRequest;
     await server.stop();
@@ -1203,7 +1203,7 @@ describe('SubscriptionCallbackPlugin', () => {
       // Trigger the heartbeat interval just to make sure it doesn't actually
       // happen in this case (we haven't mocked it, so if it fires it will
       // trigger an error and fail the test).
-      jest.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(5000);
 
       await server.stop();
 
@@ -1276,7 +1276,7 @@ describe('SubscriptionCallbackPlugin', () => {
       // heartbeat before the subscription is cleaned up.
       mockRouterCheckResponse();
 
-      jest.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(5000);
 
       await completeRequest;
       await server.stop();
@@ -1346,7 +1346,7 @@ describe('SubscriptionCallbackPlugin', () => {
           })
           .replyWithError('network request error');
         // trigger heartbeat
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
       }
 
       await server.stop();
@@ -1426,7 +1426,7 @@ describe('SubscriptionCallbackPlugin', () => {
           })
           .reply(500);
         // trigger heartbeat
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
       }
 
       await server.stop();
@@ -1505,7 +1505,7 @@ describe('SubscriptionCallbackPlugin', () => {
         const firstHeartbeat = mockRouterCheckResponse();
         // Advance timers to trigger the heartbeat once. This consumes the one
         // heartbeat mock from above.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
         await firstHeartbeat;
 
         // Mock the update from the router, we'll trigger it below
@@ -1537,7 +1537,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
         // The heartbeat should be cleaned up at this point. There is no second
         // heartbeat mock, so if it ticks again it'll throw an error.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
 
         expect(logger.orderOfOperations).toMatchInlineSnapshot(`
             [
@@ -1603,7 +1603,7 @@ describe('SubscriptionCallbackPlugin', () => {
         const firstHeartbeat = mockRouterCheckResponse();
         // Advance timers to trigger the heartbeat once. This consumes the one
         // heartbeat mock from above.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
         await firstHeartbeat;
 
         // Next we'll trigger some subscription events. In advance, we'll mock the
@@ -1660,7 +1660,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
         // The heartbeat should be cleaned up at this point. There is no second
         // heartbeat mock, so if it ticks again it'll throw an error.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
 
         expect(logger.orderOfOperations).toMatchInlineSnapshot(`
                       [
@@ -1733,7 +1733,7 @@ describe('SubscriptionCallbackPlugin', () => {
         const firstHeartbeat = mockRouterCheckResponse();
         // Advance timers to trigger the heartbeat once. This consumes the one
         // heartbeat mock from above.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
         await firstHeartbeat;
 
         // Mock the response to the upcoming subscription update.
@@ -1768,7 +1768,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
         // The heartbeat should be cleaned up at this point. There is no second
         // heartbeat mock, so if it ticks again it'll throw an error.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
 
         expect(logger.orderOfOperations).toMatchInlineSnapshot(`
                       [
@@ -1834,7 +1834,7 @@ describe('SubscriptionCallbackPlugin', () => {
         const firstHeartbeat = mockRouterCheckResponse();
         // Advance timers to trigger the heartbeat once. This consumes the one
         // heartbeat mock from above.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
         await firstHeartbeat;
 
         // Mock the response to the upcoming subscription update.
@@ -1871,7 +1871,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
         // The heartbeat should be cleaned up at this point. There is no second
         // heartbeat mock, so if it ticks again it'll throw an error.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
 
         expect(logger.orderOfOperations).toMatchInlineSnapshot(`
                       [
@@ -1940,7 +1940,7 @@ describe('SubscriptionCallbackPlugin', () => {
         const firstHeartbeat = mockRouterCheckResponse();
         // Advance timers to trigger the heartbeat once. This consumes the one
         // heartbeat mock from above.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
         await firstHeartbeat;
 
         // 5 failures to hit the retry limit
@@ -1977,7 +1977,7 @@ describe('SubscriptionCallbackPlugin', () => {
 
         // The heartbeat should be cleaned up at this point. There is no second
         // heartbeat mock, so if it ticks again it'll throw an error.
-        jest.advanceTimersByTime(5000);
+        vi.advanceTimersByTime(5000);
 
         expect(logger.orderOfOperations).toMatchInlineSnapshot(`
                       [

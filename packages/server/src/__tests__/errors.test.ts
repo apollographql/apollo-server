@@ -2,7 +2,7 @@ import { GraphQLError, type GraphQLFormattedError } from 'graphql';
 import { unwrapResolverError } from '@apollo/server/errors';
 
 import { normalizeAndFormatErrors } from '../errorNormalize.js';
-import { jest, describe, it, expect } from '@jest/globals';
+import { vi, describe, it, expect } from 'vitest';
 
 describe('Errors', () => {
   describe('normalizeAndFormatErrors', () => {
@@ -119,7 +119,7 @@ describe('Errors', () => {
       const error = new GraphQLError(message, {
         extensions: { code, key },
       });
-      const formatError = jest.fn(
+      const formatError = vi.fn(
         (fErr: GraphQLFormattedError, _err: unknown) => fErr,
       );
       normalizeAndFormatErrors([error], {

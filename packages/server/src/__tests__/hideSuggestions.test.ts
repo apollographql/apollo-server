@@ -1,5 +1,5 @@
 import { ApolloServer, HeaderMap } from '..';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import assert from 'assert';
 import { buildSchema, printSchema } from 'graphql';
 import type { GatewayInterface } from '@apollo/server-gateway-interface';

@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from 'vitest';
 import { mapAsyncIterable } from '../../utils/mapAsyncIterable.js';
 
 // A source whose cleanup we can observe. `started` and `cleanedUp` tell us

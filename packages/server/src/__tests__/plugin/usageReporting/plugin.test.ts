@@ -27,7 +27,7 @@ import {
   ApolloServerPluginCacheControlDisabled,
   ApolloServerPluginUsageReportingDisabled,
 } from '../../../plugin/disabled';
-import { describe, it, expect, afterEach, beforeEach } from '@jest/globals';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
 
 const quietLogger = loglevel.getLogger('quiet');
