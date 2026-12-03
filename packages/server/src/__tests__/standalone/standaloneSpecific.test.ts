@@ -396,4 +396,18 @@ describe('Request targets', () => {
     expect(response.status).toBe(200);
     expect(JSON.parse(response.body)).toEqual({ data: { hello: 'world' } });
   });
+
+  // Clients are not supposed to put a fragment in a request target, but Node's
+  // HTTP parser does not reject one.
+  it('stops the query string at a fragment', async () => {
+    const response = await get(`/${query}#fragment`);
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ data: { hello: 'world' } });
+  });
+
+  it('ignores a question mark inside a fragment', async () => {
+    const response = await get(`/#fragment${query}`);
+    expect(response.status).toBe(400);
+    expect(response.body).toMatch(/non-empty `query`/);
+  });
 });
