@@ -7,7 +7,7 @@
 
 import * as nodeTest from 'node:test';
 
-export type TestFunction = () => void | Promise<unknown>;
+export type TestFunction = (() => void) | (() => Promise<void>);
 
 type DescribeFn = (name: string, body: () => void) => void;
 type ItFn = (name: string, fn: TestFunction, timeout?: number) => void;
@@ -19,7 +19,7 @@ type EachFn = <Case>(
   name: string,
   fn: (
     ...args: Case extends readonly unknown[] ? Case : [Case]
-  ) => void | Promise<unknown>,
+  ) => void | Promise<void>,
   timeout?: number,
 ) => void;
 
