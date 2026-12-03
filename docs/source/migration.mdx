@@ -54,6 +54,45 @@ Every other package in your server that peer-depends on `graphql` must also acce
 
 GraphQL.js has a development-only check that detects when more than one copy of the `graphql` package is installed in your `node_modules`. Having two copies is a common mistake (typically caused by a dependency pinning a different `graphql` version), and without the check it shows up as confusing errors such as `Expected ... to be a GraphQL schema` or `Schema must contain uniquely named types`. With the check enabled, you get a clear `Cannot use GraphQLSchema "..." from another module or realm` error instead. In GraphQL.js v16, this check was on unless `NODE_ENV` was `production`. In v17, it is off by default and `NODE_ENV` is no longer consulted. To turn it on in development, call `enableDevMode()` (exported from `graphql`) before you build your schema, or run Node.js with `--conditions=development`, which makes Node.js load the development build of the `graphql` package.
 
+If you test with Vitest, its module resolution can give you two copies of `graphql` even when only one is installed; see [Testing with Vitest](#testing-with-vitest) below.
+
+## Published as ESM only
+
+Apollo Server 6's packages (`@apollo/server`, `@apollo/server-integration-testsuite`, and `@apollo/server-plugin-response-cache`) are now published as ECMAScript modules only. The CommonJS build that Apollo Server 4 and 5 also shipped is gone.
+
+For most servers this changes nothing:
+
+- ESM code (`import { ApolloServer } from '@apollo/server'`) works as before.
+- CommonJS code (`const { ApolloServer } = require('@apollo/server')`) keeps working on every Node.js version that Apollo Server 6 supports, because Node.js v22.12 and later can `require()` an ES module. There is nothing to change.
+- Most bundlers (esbuild, webpack, Rollup, Vite), Vitest, `node --test`, Deno, Bun, Cloudflare Workers, and most Node.js-based serverless platforms load ESM natively.
+
+We know of two build tools that do need adjustments:
+
+- **Jest.** Jest's CommonJS test runtime cannot load ES modules by itself, so a test that imports (directly or through your own code) from `@apollo/server` fails with "Must use import to load ES Module". On Node.js v24.9 or later, the simplest fix is to run Jest with Node.js's `--experimental-vm-modules` flag ([Jest's ECMAScript Modules page](https://jestjs.io/docs/ecmascript-modules); for example, `NODE_OPTIONS=--experimental-vm-modules npx jest`), which lets Jest v30.5 and later `require()` ES modules. On older Node.js versions, Jest cannot `require()` ES modules at all, so instead configure Jest to transform `@apollo/server` to CommonJS with a transformer that understands ESM syntax (such as `babel-jest` with `@babel/preset-env`), by adding `'/node_modules/(?!@apollo/server)'` to [`transformIgnorePatterns`](https://jestjs.io/docs/configuration#transformignorepatterns-arraystring). Only `@apollo/server` itself needs this: while Apollo Server v6.0.0 is ESM-only, it does not yet depend on any other ESM-only package at runtime. However, we may choose to start depending on ESM-only packages in a future minor release.
+- **TypeScript projects with `module: node16` or `moduleResolution: node`.** `module: node16` predates `require()` of ES modules and rejects imports of ESM-only packages. `moduleResolution: node` (also called `node10`, and the implied default for `module: commonjs` in TypeScript 5) ignores package `exports` maps; Apollo Server 4 and 5 shipped extra `package.json` files inside the package so that entry points such as `@apollo/server/standalone` still resolved under it, and Apollo Server 6 does not. TypeScript 6 deprecates `moduleResolution: node` as well. Use `module: nodenext` (TypeScript 5.8 or later) or `module: node20` (TypeScript 5.9 or later) for Node.js projects, or `moduleResolution: bundler` if you bundle.
+
+## Testing with Vitest
+
+While developing Apollo Server 6, we discovered an interaction between GraphQL.js v17 and the Vitest test framework. It is not specific to Apollo Server, but upgrading to Apollo Server 6 means upgrading to GraphQL.js v17, so it is described here. Vitest resolves packages with Vite's default export conditions, which include `development`. That makes a test file's `import { ... } from 'graphql'` resolve to GraphQL.js's development build while dependencies that `require('graphql')` get its production build, so the same process holds two copies of `graphql`, and GraphQL.js's development-mode check rejects every schema with `Cannot use GraphQLSchema "..." from another module or realm`. (This also happens with Apollo Server 5 and GraphQL.js v16, where there is no clean fix.) With GraphQL.js v17, pin Vitest's resolve conditions to the ones Node.js uses:
+
+```ts title="vitest.config.ts"
+import { defineConfig } from 'vitest/config';
+
+const nodeConditions = ['node', 'module-sync'];
+
+export default defineConfig({
+  resolve: { conditions: nodeConditions },
+  ssr: {
+    resolve: {
+      conditions: nodeConditions,
+      externalConditions: nodeConditions,
+    },
+  },
+});
+```
+
+Do not add `import` to that list: Vitest applies the conditions to CommonJS `require()` calls inside your dependencies too, and `import` would make those resolve to ESM entry points.
+
 ## Incremental delivery changes
 
 Apollo Server 4 and 5 supported the [incremental delivery directives `@defer` and `@stream`](./workflow/requests#incremental-delivery-experimental) only when combined with specific pre-release versions of GraphQL.js v17 (`17.0.0-alpha.2` in Apollo Server 4 and in Apollo Server 5.0, and `17.0.0-alpha.9` in Apollo Server 5.1 and later). Apollo Server 6 supports incremental delivery with released (non-alpha) versions of GraphQL.js v17, with no special installation steps: define the `@defer` and `@stream` directives in your schema as described in the docs, and clients that send `accept: multipart/mixed; incrementalSpec=v0.2` receive streaming responses.
@@ -128,7 +167,7 @@ Apollo Server 5 is compiled by the TypeScript compiler targeting the ES2023 stan
 
 This section only matters if you maintain an [Apollo Server integration](./integrations/building-integrations) and test it with [`@apollo/server-integration-testsuite`](https://www.npmjs.com/package/@apollo/server-integration-testsuite).
 
-The test suite no longer depends on Jest: the `jest` and `@jest/globals` peer dependencies are gone, and `defineIntegrationTestSuite` takes the test runner as its first argument instead of using Jest's globals. Pass the `@jest/globals` module to keep using Jest (don't name the import `jest`, which Jest defines as a global), the `vitest` module to use Vitest, or `new NodeTestRunner()` from the package to use Node.js's built-in `node --test`:
+The test suite no longer depends on Jest: the `jest` and `@jest/globals` peer dependencies are gone, and `defineIntegrationTestSuite` takes the test runner as its first argument instead of using Jest's globals. For example, to keep using Jest, pass the `@jest/globals` module (don't name the import `jest`, which Jest defines as a global):
 
 ```ts
 import * as jestGlobals from '@jest/globals';
@@ -137,5 +176,9 @@ import { defineIntegrationTestSuite } from '@apollo/server-integration-testsuite
 // Apollo Server 5: defineIntegrationTestSuite(createServer, options);
 defineIntegrationTestSuite(jestGlobals, createServer, options);
 ```
+
+The package's [README](https://www.npmjs.com/package/@apollo/server-integration-testsuite) shows the equivalent for Vitest (pass the `vitest` module) and for Node.js's built-in `node --test` (pass `new NodeTestRunner()` from the package).
+
+The test suite package is ESM-only like `@apollo/server`, so if you keep using Jest, the Jest adjustments described under [Published as ESM only](#published-as-esm-only) apply to it too.
 
 The suite also no longer relies on `NODE_ENV` being `test`: every server it starts is given `nodeEnv: 'test'`. See the package's README for the details.
