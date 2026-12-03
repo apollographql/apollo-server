@@ -3,7 +3,19 @@ title: Migrating from Apollo Server 5
 subtitle: Learn how to upgrade your Apollo Server 5 to Apollo Server 6 with minimal changes.
 ---
 
-Apollo Server 6 is a small upgrade focused on the versions of Node.js and GraphQL.js that Apollo Server supports. This page tells you what to do to migrate your server from Apollo Server 5 to Apollo Server 6.
+Apollo Server 6 is a small upgrade focused on the versions of Node.js and GraphQL.js that Apollo Server supports, plus a few cleanups that those new versions make possible. This page tells you what to do to migrate your server from Apollo Server 5 to Apollo Server 6.
+
+In summary, Apollo Server 6:
+
+- [requires Node.js v22.18.0 or later](#require-nodejs-v22), and adopts a [new policy](#nodejs-support-policy) for dropping end-of-life Node.js versions;
+- [requires GraphQL.js v17](#require-graphqljs-v17);
+- [supports incremental delivery](#incremental-delivery-changes) (`@defer` and `@stream`) on released GraphQL.js, and drops the older `deferSpec=20220824` response format;
+- [removes the `status400ForVariableCoercionErrors` option](#remove-status400forvariablecoercionerrors);
+- [replaces `hideSchemaDetailsFromClientErrors`](#hideschemadetailsfromclienterrors-is-replaced-by-validationoptionshidesuggestions) with GraphQL.js's `validationOptions.hideSuggestions`;
+- [stops executing operations whose client has disconnected](#cancelled-requests-end-with-request_aborted) with `startStandaloneServer`, ending them with a `REQUEST_ABORTED` error;
+- [includes the whole `cause` chain](#error-stack-traces-include-causes) in the `stacktrace` error extension, and builds its own `GraphQLError`s with `cause`;
+- [checks your `@cacheControl` directive definition](#cachecontrol-definition-is-checked-and-scope-is-required) and requires every usage to specify a `scope`;
+- [is compiled targeting ES2024](#typescript-build-target-changes).
 
 If you are still on Apollo Server 4 or Apollo Server 3, first follow the [migrating from Apollo Server 4](./migration-from-v4) or [migrating from Apollo Server 3](./migration-from-v3) guide to get to Apollo Server 5, then come back to this page.
 
@@ -74,9 +86,18 @@ const server = new ApolloServer({
   validationOptions: { hideSuggestions: true },
 });
 ```
+
+Relatedly, Apollo Server 6 uses GraphQL.js v17's `validateExecutionArgs` to detect variable coercion errors structurally rather than by inspecting error messages. One visible difference: the "Too many errors processing variables" error that GraphQL.js produces when `executionOptions.maxCoercionErrors` is exceeded now has the code `BAD_USER_INPUT` (like the coercion errors it accompanies) instead of `INTERNAL_SERVER_ERROR`.
+
 ## Cancelled requests end with `REQUEST_ABORTED`
 
 With `startStandaloneServer`, an operation whose client disconnects before the response is finished now stops executing and ends with a `REQUEST_ABORTED` error, where Apollo Server 5 let it run to completion. You may see that error in logs and in plugins' error hooks (including usage reporting). Other integrations behave this way only once they provide the new optional `signal` on `HTTPGraphQLRequest`; see [building integrations](./integrations/building-integrations#construct-the-httpgraphqlrequest-object).
+
+## Error stack traces include causes
+
+When `includeStacktraceInErrorResponses` is enabled (the default outside production), the `stacktrace` extension now includes the stack traces of the error's whole `cause` chain, not only the error's own. After the error's own trace, each cause's trace follows, introduced by a `Caused by:` line. So an error thrown in a context function now shows both where Apollo Server wrapped it and where it was thrown, and errors created with `new Error(message, { cause })` show their causes. (A cause whose stack is identical to its parent's is skipped; `GraphQLError`s created with the deprecated `originalError` option instead of the standard `cause` option have this effect, and as of `graphql@17.1.0`, this includes errors thrown in resolvers.) If you parse this extension or compare it in tests, expect the extra lines.
+
+Relatedly, Apollo Server now builds the `GraphQLError`s it creates (for parse, validation and variable-coercion failures, context-function and plugin errors, and request cancellation) with the standard JS `cause` option rather than with the GraphQL.js-specific now-deprecated `originalError`. This does not affect `GraphQLError`s produced by GraphQL.js itself, such as the `GraphQLError` that wraps errors thrown within resolvers. On the error objects themselves, as seen by plugins (`didEncounterErrors`) and `formatError`, the `stack` of such a wrapping error now points at where Apollo Server wrapped it; the original error's stack can be found on `error.cause.stack` (as well as `error.originalError.stack`).
 
 ## `@cacheControl` definition is checked, and `scope` is required
 
@@ -98,3 +119,7 @@ directive @cacheControl(
 Previously, `scope` was nullable and defaulted to `PUBLIC`, so a field annotated with just `@cacheControl(maxAge: 60)` was cacheable by shared caches and CDNs, which is easy to do by accident. With a non-null `scope`, GraphQL.js's own SDL validation rejects every `@cacheControl` usage that doesn't say `scope: PUBLIC` or `scope: PRIVATE`, including `@cacheControl(inheritMaxAge: true)`.
 
 To migrate, change `scope: CacheControlScope` to `scope: CacheControlScope!` in your definition, and add `scope: PUBLIC` to every `@cacheControl` use which didn't have a `scope` argument. The startup error prints the expected definition. If you want to keep the old definition for now, install `ApolloServerPluginCacheControl({ validateDirectiveDefinition: false })` in your server's `plugins` array (which replaces the copy Apollo Server installs by default). Cache hints set from code (`info.cacheControl.setCacheHint({ maxAge })`, `defaultMaxAge`) still default to `PUBLIC`.
+
+## TypeScript build target changes
+
+Apollo Server 5 is compiled by the TypeScript compiler targeting the ES2023 standard. Apollo Server 6 is compiled targeting the ES2024 standard. This is not expected to cause any issues, because [Node.js v22 supports ES2024](https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping).
