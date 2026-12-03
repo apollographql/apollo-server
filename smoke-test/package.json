@@ -4,10 +4,13 @@
     "make-fetch-happen": "16.0.2"
   },
   "devDependencies": {
+    "@jest/globals": "30.5.2",
     "@rollup/plugin-commonjs": "29.0.3",
     "@rollup/plugin-json": "6.1.0",
     "@rollup/plugin-node-resolve": "16.0.3",
+    "@types/jest": "30.0.0",
     "@types/make-fetch-happen": "10.0.4",
+    "jest": "30.5.2",
     "rollup": "4.69.3"
   }
 }
