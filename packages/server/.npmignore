@@ -1,6 +1,4 @@
 *
-# Include the package.json files that give us deep imports.
-!**/package.json
 !src/**/*
 src/**/__tests__/**
 !dist/**/*
