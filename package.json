@@ -59,7 +59,6 @@
     "@types/superagent": "8.1.11",
     "@types/supertest": "7.2.1",
     "@types/whatwg-mimetype": "5.0.0",
-    "awaiting": "3.0.0",
     "cors": "2.8.6",
     "cspell": "10.7.0",
     "eslint": "10.16.0",
@@ -78,12 +77,12 @@
     "lodash.sumby": "4.6.0",
     "nock": "14.0.17",
     "prettier": "3.10.1",
-    "requisition": "1.7.0",
     "rollup": "4.69.3",
     "supertest": "7.3.2",
     "ts-jest": "29.4.15",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "undici": "8.14.0"
   },
   "jest": {
     "projects": [
