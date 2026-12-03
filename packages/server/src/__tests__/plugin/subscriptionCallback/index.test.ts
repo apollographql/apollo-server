@@ -32,25 +32,7 @@ describe('SubscriptionCallbackPlugin', () => {
   afterEach(nockAfterEach);
 
   beforeAll(() => {
-    // This explicitly mocks only `setInterval` and `clearInterval` for the
-    // heartbeat.
-    vi.useFakeTimers({
-      doNotFake: [
-        'Date',
-        'hrtime',
-        'nextTick',
-        'performance',
-        'queueMicrotask',
-        'requestAnimationFrame',
-        'cancelAnimationFrame',
-        'requestIdleCallback',
-        'cancelIdleCallback',
-        'setImmediate',
-        'clearImmediate',
-        'setTimeout',
-        'clearTimeout',
-      ],
-    });
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   });
 
   afterAll(() => {

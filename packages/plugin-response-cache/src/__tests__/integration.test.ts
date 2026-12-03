@@ -15,24 +15,7 @@ describe('Response caching', () => {
     // calculation). It's also used by the `FakeableTTLTestingCache` which is
     // implemented at the bottom of this file. See comments on the cache
     // implementation for more details.
-    vi.useFakeTimers({
-      doNotFake: [
-        'hrtime',
-        'nextTick',
-        'performance',
-        'queueMicrotask',
-        'requestAnimationFrame',
-        'cancelAnimationFrame',
-        'requestIdleCallback',
-        'cancelIdleCallback',
-        'setImmediate',
-        'clearImmediate',
-        'setInterval',
-        'clearInterval',
-        'setTimeout',
-        'clearTimeout',
-      ],
-    });
+    vi.useFakeTimers({ toFake: ['Date'] });
   });
 
   afterAll(() => {
