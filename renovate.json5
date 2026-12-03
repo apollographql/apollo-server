@@ -11,7 +11,7 @@
   prCreation: "immediate",
   // Disable circleci manager; see apollographql/federation's renovate file for details.
   enabledManagers: ["npm", "mise", "custom.regex", "github-actions"],
-  dependencyDashboard: true,
+  dependencyDashboard: { enabled: true },
   // It seems like a nice idea to let Renovate use GitHub's native "automerge" since PRs
   // can get merged between Renovate runs. The downsides are:
   // - Renovate doesn't seem to set up the automerges to use squash-and-merge (this is
