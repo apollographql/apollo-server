@@ -17,6 +17,13 @@
   // rather see every PR as soon as it exists.
   prHourlyLimit: 0,
   prConcurrentLimit: 0,
+  // Don't propose a version until it has been on the registry for two days.
+  // Compromised releases from npm supply-chain attacks are usually spotted and
+  // pulled within hours, so a short wait keeps them out of our lockfile. This
+  // covers the dependencies Renovate bumps directly; .npmrc's min-release-age
+  // makes npm apply the same window to transitive dependencies whenever the
+  // lockfile is resolved.
+  minimumReleaseAge: "2 days",
   // Disable circleci manager; see apollographql/federation's renovate file for details.
   enabledManagers: ["npm", "mise", "custom.regex", "github-actions"],
   dependencyDashboard: { enabled: true },
