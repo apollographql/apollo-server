@@ -5,12 +5,12 @@ import type {
   GatewaySchemaHash,
 } from '@apollo/server-gateway-interface';
 import type { FetcherHeaders } from '@apollo/utils.fetcher';
-import type { ApolloServer, ApolloServerInternals } from '../ApolloServer';
+import type { ApolloServer, ApolloServerInternals } from '../ApolloServer.js';
 import type {
   BaseContext,
   GraphQLRequestContextExecutionDidStart,
-} from '../externalTypes';
-import type { HeaderMap } from './HeaderMap';
+} from '../externalTypes/index.js';
+import type { HeaderMap } from './HeaderMap.js';
 
 // Apollo Gateway's API included `GraphQLRequestContext` from AS2/AS3.
 // Specifically, a request context is passed to the main executor method, which

@@ -1,7 +1,7 @@
 import type {
   ApolloServerPluginEmbeddedLandingPageLocalDefaultOptions,
   ApolloServerPluginEmbeddedLandingPageProductionDefaultOptions,
-} from './types';
+} from './types.js';
 
 // This function turns an object into a string and replaces
 // <, >, &, ' with their unicode chars to avoid adding html tags to
