@@ -72,7 +72,6 @@
     "jest-config": "30.5.2",
     "jest-junit": "17.0.0",
     "jest-mock": "30.5.2",
-    "jest-mock-random": "1.1.1",
     "jest-serializer-html": "7.1.0",
     "lodash.sumby": "4.6.0",
     "nock": "14.0.17",

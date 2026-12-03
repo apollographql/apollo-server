@@ -52,10 +52,11 @@ export function ApolloServerPluginUsageReporting<TContext extends BaseContext>(
   ),
 ): ApolloServerPlugin<TContext> {
   const fieldLevelInstrumentationOption = options.fieldLevelInstrumentation;
+  const random = options.__random ?? Math.random;
   const fieldLevelInstrumentation =
     typeof fieldLevelInstrumentationOption === 'number'
       ? async () =>
-          Math.random() < fieldLevelInstrumentationOption
+          random() < fieldLevelInstrumentationOption
             ? 1 / fieldLevelInstrumentationOption
             : 0
       : fieldLevelInstrumentationOption

@@ -12,7 +12,6 @@ import {
 import { pluginsEnabledForSchemaResolvers } from '../../../utils/schemaInstrumentation';
 import nock from 'nock';
 import sumBy from 'lodash.sumby';
-import { mockRandom, resetMockRandom } from 'jest-mock-random';
 import { gunzipSync } from 'zlib';
 import {
   ApolloServer,
@@ -381,14 +380,12 @@ describe('end-to-end', () => {
     });
 
     describe('passing a number', () => {
-      afterEach(() => resetMockRandom());
-
       const fieldLevelInstrumentation = 0.015;
       it('RNG returns a small number', async () => {
-        mockRandom(fieldLevelInstrumentation * 0.99);
         const { report, metrics } = await runTest({
           pluginOptions: {
             fieldLevelInstrumentation,
+            __random: () => fieldLevelInstrumentation * 0.99,
             // Want to see this in stats so we can see the scaling.
             experimental_sendOperationAsTrace: () => false,
           },
@@ -423,10 +420,10 @@ describe('end-to-end', () => {
         ).toStrictEqual([Math.floor(1 / fieldLevelInstrumentation)]);
       });
       it('RNG returns a large number', async () => {
-        mockRandom(fieldLevelInstrumentation * 1.01);
         const { report, metrics } = await runTest({
           pluginOptions: {
             fieldLevelInstrumentation,
+            __random: () => fieldLevelInstrumentation * 1.01,
           },
           schemaShouldBeInstrumented: false,
         });
