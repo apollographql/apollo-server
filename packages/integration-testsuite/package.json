@@ -2,6 +2,7 @@
   "name": "@apollo/server-integration-testsuite",
   "version": "5.5.2",
   "description": "Test suite for Apollo Server integrations",
+  "type": "module",
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
   "types": "dist/esm/index.d.ts",
