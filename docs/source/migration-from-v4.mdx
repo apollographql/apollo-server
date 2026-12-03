@@ -131,7 +131,7 @@ Apollo Server 5 restores the intended behavior: `status400ForVariableCoercionErr
 
 If you have built clients or monitoring that depend on the accidental default behavior here, you can explicitly pass `status400ForVariableCoercionErrors: false` to the `ApolloServer` constructor to continue to respond to variable coercion errors with status 200.
 
-We intend to remove this option in future major versions of Apollo Server. If your use case requires the ability to set `status400ForVariableCoercionErrors: false`, please [open an issue](https://github.com/apollographql/apollo-server/issues) to let us know about it.
+> Note: Apollo Server 6 removes this option and always responds to variable coercion errors with status 400. See the [Apollo Server 6 migration guide](./migration#remove-status400forvariablecoercionerrors).
 
 
 ## Standalone server does not use Express
@@ -149,15 +149,17 @@ If you rely on the fact that the `startStandaloneServer` is powered by Express i
 
 Apollo Server 4 supports the [incremental delivery directives `@defer` and `@stream`](./workflow/requests#incremental-delivery-experimental). Enabling these directives requires using v17 of GraphQL.js, which was not yet officially released at the time of AS v4.0.0. The support in Apollo Server 4 was designed specifically around the pre-release `v17.0.0-alpha.2` of GraphQL.js, and requires clients to send an `accept: multipart/mixed; deferSpec=20220824` header.
 
-At the time of release of Apollo Server v5.0.0, GraphQL.js v17 is still not officially released. Newer alpha releases of GraphQL.js v17 produce a slightly different format of response.
+GraphQL.js v17 was still not officially released when Apollo Server 5 was. Newer pre-releases of GraphQL.js v17 produce a different response format, which clients request with `accept: multipart/mixed; incrementalSpec=v0.2`. Apollo Server 5's support for incremental delivery changed over the course of its 5.x releases:
 
-Because GraphQL.js v17's behavior is still in flux, Apollo Server 5 does not yet support the newer incremental delivery format.
+- Apollo Server 5.0 behaves like Apollo Server 4: it supports incremental delivery only with GraphQL.js `v17.0.0-alpha.2` and the `deferSpec=20220824` format. Unlike Apollo Server 4, it *explicitly* checks that its version of GraphQL.js is exactly `17.0.0-alpha.2` and does not enable incremental delivery with any other version.
+- Apollo Server 5.1 supports incremental delivery only with GraphQL.js `v17.0.0-alpha.9` and the `incrementalSpec=v0.2` format. To keep serving the `deferSpec=20220824` format to older clients, you can install the [`@yaacovcr/transform`](https://github.com/yaacovCR/transform) package, which Apollo Server 5.1 loads dynamically.
+- Apollo Server 5.2 and later require you to pass that package's `legacyExecuteIncrementally` function as the `legacyExperimentalExecuteIncrementally` constructor option instead of relying on the dynamic import, as described in [Supporting the legacy protocol in Apollo Server 5](./workflow/requests#supporting-the-legacy-protocol-in-apollo-server-5).
 
-Just like in Apollo Server 4, Apollo Server 5 does not support incremental delivery when used with GraphQL.js v16, and does support incremental delivery when used with GraphQL.js `v17.0.0-alpha.2` and clients set `accept: multipart/mixed; deferSpec=20220824`.
+Starting with Apollo Server 5.1, the `GraphQLExperimental*` types that `@apollo/server` exports for incremental responses have an `Alpha2` or `Alpha9` suffix (for example, `GraphQLExperimentalFormattedSubsequentIncrementalExecutionResultAlpha9`). If you import these types, add the suffix that matches your GraphQL.js version.
 
-The only difference in Apollo Server 5 is that Apollo Server now *explicitly* checks to see if its version of GraphQL.js is `17.0.0-alpha.2`, and only enables it if the version matches exactly. If you are using a newer alpha (or an official v17 release if that has happened by the time you read this), Apollo Server 5 will not support incremental delivery.
+Apollo Server 5 does not support incremental delivery when used with GraphQL.js v16, and does not support incremental delivery with the released (non-alpha) versions of GraphQL.js v17.
 
-We hope to support the newer incremental delivery format in a future version of Apollo Server when GraphQL.js v17 is officially released. Note that because this is an experimental feature that currently requires the use of a pre-release of a dependency, we may drop support for the current format in a minor version release of Apollo Server 5 (but we will at least use the `accept` header to return reasonable errors to clients).
+> Note: Apollo Server 6 requires the released GraphQL.js v17 and supports its incremental delivery format natively; it no longer supports the `deferSpec=20220824` format. See the [Apollo Server 6 migration guide](./migration#incremental-delivery-changes).
 
 
 ## Unsafe `precomputedNonce` option to landing page plugins removed
