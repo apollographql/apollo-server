@@ -5,9 +5,9 @@ import type {
   GraphQLTypeResolver,
   GraphQLIsTypeOfFn,
 } from 'graphql';
-import { makeExecutableSchemaWithCacheControlSupport } from './cacheControlSupport';
+import { makeExecutableSchemaWithCacheControlSupport } from './cacheControlSupport.js';
 
-import { collectCacheControlHints } from './collectCacheControlHints';
+import { collectCacheControlHints } from './collectCacheControlHints.js';
 import { describe, it, expect } from 'vitest';
 
 export interface GraphQLResolvers {

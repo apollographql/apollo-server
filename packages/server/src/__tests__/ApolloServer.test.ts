@@ -10,10 +10,13 @@ import {
   parse,
 } from 'graphql';
 import gql from 'graphql-tag';
-import type { ApolloServerOptions } from '..';
-import { ApolloServer, HeaderMap } from '..';
-import type { ApolloServerPlugin, BaseContext } from '../externalTypes';
-import type { GraphQLResponseBody } from '../externalTypes/graphql';
+import type { ApolloServerOptions } from '../index.js';
+import { ApolloServer, HeaderMap } from '../index.js';
+import type {
+  ApolloServerPlugin,
+  BaseContext,
+} from '../externalTypes/index.js';
+import type { GraphQLResponseBody } from '../externalTypes/graphql.js';
 import { ApolloServerPluginCacheControlDisabled } from '../plugin/disabled/index.js';
 import { ApolloServerPluginUsageReporting } from '../plugin/usageReporting/index.js';
 import { mockLogger } from './mockLogger.js';

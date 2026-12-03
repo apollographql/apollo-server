@@ -1,6 +1,6 @@
-import { DEFAULT_EMBEDDED_SANDBOX_VERSION } from '../../../plugin/landingPage/default';
-import { getEmbeddedSandboxHTML } from '../../../plugin/landingPage/default/getEmbeddedHTML';
-import type { ApolloServerPluginEmbeddedLandingPageLocalDefaultOptions } from '../../../plugin/landingPage/default/types';
+import { DEFAULT_EMBEDDED_SANDBOX_VERSION } from '../../../plugin/landingPage/default/index.js';
+import { getEmbeddedSandboxHTML } from '../../../plugin/landingPage/default/getEmbeddedHTML.js';
+import type { ApolloServerPluginEmbeddedLandingPageLocalDefaultOptions } from '../../../plugin/landingPage/default/types.js';
 import { describe, it, expect } from 'vitest';
 
 const cdnVersion = DEFAULT_EMBEDDED_SANDBOX_VERSION;

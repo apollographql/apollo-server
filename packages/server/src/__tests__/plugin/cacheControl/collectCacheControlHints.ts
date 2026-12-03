@@ -1,10 +1,10 @@
 import type { CacheHint } from '@apollo/cache-control-types';
 import type { GraphQLSchema } from 'graphql';
-import { ApolloServer } from '../../..';
+import { ApolloServer } from '../../../index.js';
 import {
   ApolloServerPluginCacheControl,
   type ApolloServerPluginCacheControlOptions,
-} from '../../../plugin/cacheControl';
+} from '../../../plugin/cacheControl/index.js';
 import { expect } from 'vitest';
 
 export async function collectCacheControlHintsAndPolicyIfCacheable(

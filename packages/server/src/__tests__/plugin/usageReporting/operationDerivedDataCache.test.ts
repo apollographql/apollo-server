@@ -1,4 +1,4 @@
-import { operationDerivedDataCacheKey } from '../../../plugin/usageReporting/operationDerivedDataCache';
+import { operationDerivedDataCacheKey } from '../../../plugin/usageReporting/operationDerivedDataCache.js';
 import { describe, it, expect } from 'vitest';
 
 describe('operation-derived data cache key', () => {

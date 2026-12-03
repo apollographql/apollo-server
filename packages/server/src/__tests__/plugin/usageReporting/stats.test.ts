@@ -3,13 +3,13 @@ import {
   ReportHeader,
   ReferencedFieldsForType,
 } from '@apollo/usage-reporting-protobuf';
-import { dateToProtoTimestamp } from '../../../plugin/traceTreeBuilder';
+import { dateToProtoTimestamp } from '../../../plugin/traceTreeBuilder.js';
 import {
   OurContextualizedStats,
   SizeEstimator,
   OurReport,
-} from '../../../plugin/usageReporting/stats';
-import { DurationHistogram } from '../../../plugin/usageReporting/durationHistogram';
+} from '../../../plugin/usageReporting/stats.js';
+import { DurationHistogram } from '../../../plugin/usageReporting/durationHistogram.js';
 import { describe, it, expect } from 'vitest';
 
 const statsContext = {

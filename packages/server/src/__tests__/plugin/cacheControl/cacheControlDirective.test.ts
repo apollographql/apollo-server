@@ -1,12 +1,12 @@
 import {
   buildSchemaWithCacheControlSupport,
   makeExecutableSchemaWithCacheControlSupport,
-} from './cacheControlSupport';
+} from './cacheControlSupport.js';
 
 import {
   collectCacheControlHints,
   collectCacheControlHintsAndPolicyIfCacheable,
-} from './collectCacheControlHints';
+} from './collectCacheControlHints.js';
 import { describe, it, expect } from 'vitest';
 
 describe('@cacheControl directives', () => {

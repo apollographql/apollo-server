@@ -1,7 +1,7 @@
-import { ApolloServer, HeaderMap } from '..';
+import { ApolloServer, HeaderMap } from '../index.js';
 import { describe, it, expect } from 'vitest';
 import assert from 'assert';
-import type { HTTPGraphQLResponse } from '..';
+import type { HTTPGraphQLResponse } from '../index.js';
 
 describe('request AbortSignal', () => {
   // Runs a request whose signal is aborted in one of a plugin's hooks before

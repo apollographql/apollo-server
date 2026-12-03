@@ -1,5 +1,5 @@
-import { ApolloServer } from '../../..';
-import { ApolloServerPluginCacheControl } from '../../../plugin/cacheControl';
+import { ApolloServer } from '../../../index.js';
+import { ApolloServerPluginCacheControl } from '../../../plugin/cacheControl/index.js';
 import { describe, it, expect } from 'vitest';
 
 const goodDefinition = `#graphql

@@ -2,13 +2,13 @@ import nock from 'nock';
 import {
   schemaReportGql,
   SchemaReporter,
-} from '../../../plugin/schemaReporting/schemaReporter';
+} from '../../../plugin/schemaReporting/schemaReporter.js';
 import type {
   SchemaReportMutation,
   SchemaReportMutationVariables,
-} from '../../../plugin/schemaReporting/generated/operations';
+} from '../../../plugin/schemaReporting/generated/operations.js';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
+import { nockAfterEach, nockBeforeEach } from '../../nockAssertions.js';
 
 function mockReporterRequest(
   url: any,

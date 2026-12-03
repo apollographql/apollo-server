@@ -32,7 +32,7 @@ import fs from 'fs';
 import { once } from 'events';
 import { setTimeout as delay } from 'timers/promises';
 import { Agent, request as undiciRequest } from 'undici';
-import { Stopper } from '../../../plugin/drainHttpServer/stoppable';
+import { Stopper } from '../../../plugin/drainHttpServer/stoppable.js';
 import path from 'path';
 import type { AddressInfo } from 'net';
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';

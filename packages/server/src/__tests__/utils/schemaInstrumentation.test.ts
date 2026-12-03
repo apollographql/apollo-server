@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { whenResultIsFinished } from '../../utils/schemaInstrumentation';
+import { whenResultIsFinished } from '../../utils/schemaInstrumentation.js';
 
 describe('whenResultIsFinished', () => {
   it('passes result of Promise to the callback', async () => {

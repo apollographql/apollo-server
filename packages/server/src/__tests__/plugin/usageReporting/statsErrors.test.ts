@@ -13,17 +13,17 @@ import type { Logger } from '@apollo/utils.logger';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import gql from 'graphql-tag';
 import nock from 'nock';
-import { ApolloServer } from '../../../ApolloServer';
-import type { BaseContext } from '../../../externalTypes';
-import { ApolloServerPluginUsageReportingDisabled } from '../../../plugin/disabled';
+import { ApolloServer } from '../../../ApolloServer.js';
+import type { BaseContext } from '../../../externalTypes/index.js';
+import { ApolloServerPluginUsageReportingDisabled } from '../../../plugin/disabled/index.js';
 import {
   ApolloServerPluginUsageReporting,
   type ApolloServerPluginUsageReportingOptions,
-} from '../../../plugin/usageReporting';
-import { startStandaloneServer } from '../../../standalone';
-import { HeaderMap } from '../../../utils/HeaderMap';
-import { mockLogger } from '../../mockLogger';
-import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
+} from '../../../plugin/usageReporting/index.js';
+import { startStandaloneServer } from '../../../standalone/index.js';
+import { HeaderMap } from '../../../utils/HeaderMap.js';
+import { mockLogger } from '../../mockLogger.js';
+import { nockAfterEach, nockBeforeEach } from '../../nockAssertions.js';
 
 const mockReportingEndpoint = 'https://my-reporting-endpoint.com';
 

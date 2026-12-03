@@ -1,6 +1,6 @@
-import { ApolloServer } from '../../..';
-import { ApolloServerPluginUsageReportingDisabled } from '../../../plugin/disabled';
-import { ApolloServerPluginSchemaReporting } from '../../../plugin/schemaReporting';
+import { ApolloServer } from '../../../index.js';
+import { ApolloServerPluginUsageReportingDisabled } from '../../../plugin/disabled/index.js';
+import { ApolloServerPluginSchemaReporting } from '../../../plugin/schemaReporting/index.js';
 import { describe, it, expect } from 'vitest';
 
 describe('end-to-end', () => {

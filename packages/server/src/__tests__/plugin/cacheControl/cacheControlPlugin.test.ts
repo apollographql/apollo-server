@@ -2,8 +2,12 @@ import { GraphQLError } from 'graphql';
 import {
   ApolloServerPluginCacheControl,
   type ApolloServerPluginCacheControlOptions,
-} from '../../../plugin/cacheControl';
-import { ApolloServer, type HTTPGraphQLResponse, HeaderMap } from '../../..';
+} from '../../../plugin/cacheControl/index.js';
+import {
+  ApolloServer,
+  type HTTPGraphQLResponse,
+  HeaderMap,
+} from '../../../index.js';
 import type { CacheHint } from '@apollo/cache-control-types';
 import { describe, it, expect } from 'vitest';
 
