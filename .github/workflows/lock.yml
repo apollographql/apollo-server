@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: dessant/lock-threads@89ae32b08ed1a541efecbab17912962a5e38981c # v6
         with:
+          # v5 started processing discussions too; keep locking only issues and PRs.
+          process-only: 'issues, prs'
           log-output: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
