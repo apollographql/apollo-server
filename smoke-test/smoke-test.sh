@@ -33,6 +33,22 @@ pushd nodenext
   node ./dist/smoke-test.js
 popd
 
+# Run the integration test suite under Jest: once with the runner taken from
+# `@jest/globals` and once from the globals that `@types/jest` declares. This
+# checks that both sets of Jest types satisfy `IntegrationTestRunner` and that
+# the suite passes against `startStandaloneServer` under Jest's module system.
+pushd jest
+  npx tsc --build .
+  npx jest --config jest.config.cjs
+popd
+
+# Run the integration test suite under Node's built-in test runner, via the
+# `NodeTestRunner` adapter that the testsuite exports.
+pushd node-test
+  npx tsc --build .
+  node --test dist/integration.test.js
+popd
+
 # Ensure basic TypeScript builds work.
 npx tsc --build tsconfig.{esm,cjs,cjs-nodenext,cjs-node16}.json
 node generated/tsc/smoke-test.cjs

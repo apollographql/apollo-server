@@ -938,7 +938,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
 
         beforeEach(async () => {
           reportIngress = new MockReportIngress();
-          return await reportIngress.listen();
+          await reportIngress.listen();
         });
 
         afterEach(async () => {

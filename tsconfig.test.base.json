@@ -1,6 +1,11 @@
 {
   "extends": "./tsconfig.base",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    // Test code imports libraries whose own declaration files are not all
+    // resolvable under this repo's module resolution (Vitest's reference
+    // vite/module-runner, a subpath export); their types are still used, they
+    // are just not re-checked here.
+    "skipLibCheck": true
   }
 }
