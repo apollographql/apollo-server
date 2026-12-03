@@ -53,10 +53,11 @@ pushd node-test
 popd
 
 # Ensure basic TypeScript builds work.
-npx tsc --build tsconfig.{esm,cjs,cjs-nodenext,cjs-node16}.json
+# (No cjs-node16 variant: TypeScript's `module: node16` cannot import an ESM-only
+# package; `nodenext` can, from TypeScript 5.8.)
+npx tsc --build tsconfig.{esm,cjs,cjs-nodenext}.json
 node generated/tsc/smoke-test.cjs
 node generated/tsc/variants/nodenext/smoke-test.cjs
-node generated/tsc/variants/node16/smoke-test.cjs
 node generated/tsc/smoke-test.mjs
 
 # Ensure that we at least type-check against a couple of versions of Apollo
