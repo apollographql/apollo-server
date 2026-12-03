@@ -68,7 +68,9 @@ export async function startStandaloneServer<TContext extends BaseContext>(
   const corsHandler = cors();
   const jsonHandler = bodyParser.json({
     verify(req) {
-      const charset = parseContentType(req).parameters.charset || 'utf-8';
+      const charset =
+        parseContentType(req.headers['content-type'] ?? '').parameters
+          .charset || 'utf-8';
       if (!charset.match(validCharset)) {
         throw Object.assign(
           new Error(`unsupported charset "${charset.toUpperCase()}"`),
