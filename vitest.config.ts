@@ -58,6 +58,10 @@ export default defineConfig({
     // installed copies of the package never trigger it; our tests do, because
     // Vitest runs the TypeScript sources. Hide that one warning in the test
     // workers. Anything else Node warns about still shows.
+    // (We found that the suggested replacement `new URL()` has slightly different
+    // semantics, like throwing when the argument starts with two slashes. Even Express
+    // still uses `url.parse` for some URLs (via the `parseurl` npm module); until
+    // Express fixes this deprecation, we don't feel like Apollo Server needs to.)
     execArgv: ['--disable-warning=DEP0169'],
     coverage: {
       provider: 'v8',
