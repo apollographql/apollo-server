@@ -12,6 +12,11 @@
   // apollo-open-source also restricts Renovate to "every weekend"; we want
   // updates to become PRs as soon as Renovate notices them.
   schedule: ["at any time"],
+  // Renovate defaults to creating at most 2 PRs per hour and 10 open at once,
+  // parking the rest under "Rate-Limited" on the Dependency Dashboard. We'd
+  // rather see every PR as soon as it exists.
+  prHourlyLimit: 0,
+  prConcurrentLimit: 0,
   // Disable circleci manager; see apollographql/federation's renovate file for details.
   enabledManagers: ["npm", "mise", "custom.regex", "github-actions"],
   dependencyDashboard: { enabled: true },
