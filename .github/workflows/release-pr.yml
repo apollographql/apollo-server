@@ -38,14 +38,8 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      # shim around npm to convert `npm publish` to `npm stage publish` for staged publishing until changesets adds direct support for staged publishing.
-      - run: echo "${{ github.workspace }}/scripts/changesets-wrapper" >> "$GITHUB_PATH"
-
       - name: Create Release Pull Request / NPM Publish
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          publish: npm run changeset-publish
-          version: npm run changeset-version
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ""
+          publish-script: npm run changeset-publish
+          version-script: npm run changeset-version
