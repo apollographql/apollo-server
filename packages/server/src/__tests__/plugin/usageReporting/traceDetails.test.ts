@@ -210,7 +210,7 @@ describe('variableJson output for sendVariableValues transform: custom function 
   });
 });
 
-describe('Catch circular reference error during JSON.stringify', () => {
+it('catches a circular reference error during JSON.stringify', () => {
   interface SelfCircular {
     self?: SelfCircular;
   }

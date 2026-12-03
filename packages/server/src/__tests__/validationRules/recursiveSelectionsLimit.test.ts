@@ -83,6 +83,11 @@ describe('selection limit tests', () => {
     expect(errors).toEqual([
       new GraphQLError(
         'Anonymous operation recursively requests too many selections.',
+        {
+          extensions: {
+            validationErrorCode: 'MAX_RECURSIVE_SELECTIONS_EXCEEDED',
+          },
+        },
       ),
     ]);
 
