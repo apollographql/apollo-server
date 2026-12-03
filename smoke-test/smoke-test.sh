@@ -37,9 +37,12 @@ popd
 # `@jest/globals` and once from the globals that `@types/jest` declares. This
 # checks that both sets of Jest types satisfy `IntegrationTestRunner` and that
 # the suite passes against `startStandaloneServer` under Jest's module system.
+# Jest's own module loader cannot `require()` an ES module, so (as the migration
+# guide tells Jest users) it runs with `--experimental-vm-modules`, which lets
+# Jest 30.5+ on Node 24.9+ require() the ESM-only packages.
 pushd jest
   npx tsc --build .
-  npx jest --config jest.config.cjs
+  NODE_OPTIONS=--experimental-vm-modules npx jest --config jest.config.cjs
 popd
 
 # Run the integration test suite under Node's built-in test runner, via the

@@ -3,17 +3,14 @@
   "version": "5.5.2",
   "description": "Test suite for Apollo Server integrations",
   "type": "module",
-  "main": "dist/cjs/index.js",
+  "main": "dist/esm/index.js",
   "module": "dist/esm/index.js",
   "types": "dist/esm/index.d.ts",
   "exports": {
     ".": {
-      "types": {
-        "require": "./dist/cjs/index.d.ts",
-        "default": "./dist/esm/index.d.ts"
-      },
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.js"
+      "types": "./dist/esm/index.d.ts",
+      "module-sync": "./dist/esm/index.js",
+      "default": "./dist/esm/index.js"
     }
   },
   "repository": {

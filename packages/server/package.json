@@ -3,97 +3,64 @@
   "version": "5.5.2",
   "description": "Core engine for Apollo GraphQL server",
   "type": "module",
-  "main": "dist/cjs/index.js",
+  "main": "dist/esm/index.js",
   "module": "dist/esm/index.js",
   "types": "dist/esm/index.d.ts",
   "exports": {
     ".": {
-      "types": {
-        "require": "./dist/cjs/index.d.ts",
-        "default": "./dist/esm/index.d.ts"
-      },
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.js"
+      "types": "./dist/esm/index.d.ts",
+      "module-sync": "./dist/esm/index.js",
+      "default": "./dist/esm/index.js"
     },
     "./errors": {
-      "types": {
-        "require": "./dist/cjs/errors/index.d.ts",
-        "default": "./dist/esm/errors/index.d.ts"
-      },
-      "import": "./dist/esm/errors/index.js",
-      "require": "./dist/cjs/errors/index.js"
+      "types": "./dist/esm/errors/index.d.ts",
+      "module-sync": "./dist/esm/errors/index.js",
+      "default": "./dist/esm/errors/index.js"
     },
     "./standalone": {
-      "types": {
-        "require": "./dist/cjs/standalone/index.d.ts",
-        "default": "./dist/esm/standalone/index.d.ts"
-      },
-      "import": "./dist/esm/standalone/index.js",
-      "require": "./dist/cjs/standalone/index.js"
+      "types": "./dist/esm/standalone/index.d.ts",
+      "module-sync": "./dist/esm/standalone/index.js",
+      "default": "./dist/esm/standalone/index.js"
     },
     "./plugin/cacheControl": {
-      "types": {
-        "require": "./dist/cjs/plugin/cacheControl/index.d.ts",
-        "default": "./dist/esm/plugin/cacheControl/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/cacheControl/index.js",
-      "require": "./dist/cjs/plugin/cacheControl/index.js"
+      "types": "./dist/esm/plugin/cacheControl/index.d.ts",
+      "module-sync": "./dist/esm/plugin/cacheControl/index.js",
+      "default": "./dist/esm/plugin/cacheControl/index.js"
     },
     "./plugin/disabled": {
-      "types": {
-        "require": "./dist/cjs/plugin/disabled/index.d.ts",
-        "default": "./dist/esm/plugin/disabled/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/disabled/index.js",
-      "require": "./dist/cjs/plugin/disabled/index.js"
+      "types": "./dist/esm/plugin/disabled/index.d.ts",
+      "module-sync": "./dist/esm/plugin/disabled/index.js",
+      "default": "./dist/esm/plugin/disabled/index.js"
     },
     "./plugin/drainHttpServer": {
-      "types": {
-        "require": "./dist/cjs/plugin/drainHttpServer/index.d.ts",
-        "default": "./dist/esm/plugin/drainHttpServer/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/drainHttpServer/index.js",
-      "require": "./dist/cjs/plugin/drainHttpServer/index.js"
+      "types": "./dist/esm/plugin/drainHttpServer/index.d.ts",
+      "module-sync": "./dist/esm/plugin/drainHttpServer/index.js",
+      "default": "./dist/esm/plugin/drainHttpServer/index.js"
     },
     "./plugin/inlineTrace": {
-      "types": {
-        "require": "./dist/cjs/plugin/inlineTrace/index.d.ts",
-        "default": "./dist/esm/plugin/inlineTrace/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/inlineTrace/index.js",
-      "require": "./dist/cjs/plugin/inlineTrace/index.js"
+      "types": "./dist/esm/plugin/inlineTrace/index.d.ts",
+      "module-sync": "./dist/esm/plugin/inlineTrace/index.js",
+      "default": "./dist/esm/plugin/inlineTrace/index.js"
     },
     "./plugin/landingPage/default": {
-      "types": {
-        "require": "./dist/cjs/plugin/landingPage/default/index.d.ts",
-        "default": "./dist/esm/plugin/landingPage/default/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/landingPage/default/index.js",
-      "require": "./dist/cjs/plugin/landingPage/default/index.js"
+      "types": "./dist/esm/plugin/landingPage/default/index.d.ts",
+      "module-sync": "./dist/esm/plugin/landingPage/default/index.js",
+      "default": "./dist/esm/plugin/landingPage/default/index.js"
     },
     "./plugin/schemaReporting": {
-      "types": {
-        "require": "./dist/cjs/plugin/schemaReporting/index.d.ts",
-        "default": "./dist/esm/plugin/schemaReporting/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/schemaReporting/index.js",
-      "require": "./dist/cjs/plugin/schemaReporting/index.js"
+      "types": "./dist/esm/plugin/schemaReporting/index.d.ts",
+      "module-sync": "./dist/esm/plugin/schemaReporting/index.js",
+      "default": "./dist/esm/plugin/schemaReporting/index.js"
     },
     "./plugin/subscriptionCallback": {
-      "types": {
-        "require": "./dist/cjs/plugin/subscriptionCallback/index.d.ts",
-        "default": "./dist/esm/plugin/subscriptionCallback/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/subscriptionCallback/index.js",
-      "require": "./dist/cjs/plugin/subscriptionCallback/index.js"
+      "types": "./dist/esm/plugin/subscriptionCallback/index.d.ts",
+      "module-sync": "./dist/esm/plugin/subscriptionCallback/index.js",
+      "default": "./dist/esm/plugin/subscriptionCallback/index.js"
     },
     "./plugin/usageReporting": {
-      "types": {
-        "require": "./dist/cjs/plugin/usageReporting/index.d.ts",
-        "default": "./dist/esm/plugin/usageReporting/index.d.ts"
-      },
-      "import": "./dist/esm/plugin/usageReporting/index.js",
-      "require": "./dist/cjs/plugin/usageReporting/index.js"
+      "types": "./dist/esm/plugin/usageReporting/index.d.ts",
+      "module-sync": "./dist/esm/plugin/usageReporting/index.js",
+      "default": "./dist/esm/plugin/usageReporting/index.js"
     }
   },
   "repository": {
