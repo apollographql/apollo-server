@@ -111,10 +111,10 @@ const schemes: Record<string, SchemeInfo> = {
       https.createServer(
         {
           key: fs.readFileSync(
-            path.join(__dirname, 'stoppable', 'fixture.key'),
+            path.join(import.meta.dirname, 'stoppable', 'fixture.key'),
           ),
           cert: fs.readFileSync(
-            path.join(__dirname, 'stoppable', 'fixture.cert'),
+            path.join(import.meta.dirname, 'stoppable', 'fixture.cert'),
           ),
         },
         handler || ((_req, res) => res.end('hello')),

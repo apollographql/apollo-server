@@ -11,7 +11,14 @@ describe('@rollup/plugin-commonjs', () => {
       format: 'umd',
     };
     const bundle = await rollup({
-      input: path.resolve(__dirname, '..', '..', 'dist', 'cjs', 'index.js'),
+      input: path.resolve(
+        import.meta.dirname,
+        '..',
+        '..',
+        'dist',
+        'cjs',
+        'index.js',
+      ),
       plugins: [commonjs()],
       onwarn: () => {
         /* suppress warnings */

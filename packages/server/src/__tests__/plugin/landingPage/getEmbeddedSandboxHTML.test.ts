@@ -2,9 +2,10 @@ import { DEFAULT_EMBEDDED_SANDBOX_VERSION } from '../../../plugin/landingPage/de
 import { getEmbeddedSandboxHTML } from '../../../plugin/landingPage/default/getEmbeddedHTML';
 import type { ApolloServerPluginEmbeddedLandingPageLocalDefaultOptions } from '../../../plugin/landingPage/default/types';
 import { describe, it, expect } from 'vitest';
+import htmlSerializer from 'jest-serializer-html';
 
 const cdnVersion = DEFAULT_EMBEDDED_SANDBOX_VERSION;
-expect.addSnapshotSerializer(require('jest-serializer-html'));
+expect.addSnapshotSerializer(htmlSerializer);
 const apolloServerVersion = '@apollo/server@4.0.0';
 
 describe('Landing Page Config HTML', () => {
