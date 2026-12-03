@@ -41,9 +41,9 @@ import type {
 import { HeaderMap } from '@apollo/server';
 import { ApolloServerPluginCacheControl } from '@apollo/server/plugin/cacheControl';
 import { ApolloServerPluginCacheControlDisabled } from '@apollo/server/plugin/disabled';
-import { jest, expect } from '@jest/globals';
 import type { IntegrationTestRunner } from './runner.js';
-import type { Mock, Spied } from 'jest-mock';
+import { expect } from 'expect';
+import { fn, spyOn, type Mock, type Spied } from 'jest-mock';
 import { cacheControlFromInfo } from '@apollo/cache-control-types';
 import {
   ApolloServerErrorCode,
@@ -734,7 +734,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
       });
 
       it('throws error if trying to use mutation using GET request', async () => {
-        didEncounterErrors = jest.fn();
+        didEncounterErrors = fn();
         const app = await createApp({
           schema,
           plugins: [
@@ -782,7 +782,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
       });
 
       it('throws error if trying to use mutation with fragment using GET request', async () => {
-        didEncounterErrors = jest.fn();
+        didEncounterErrors = fn();
         const app = await createApp({
           schema,
           plugins: [
@@ -2588,9 +2588,9 @@ content-type: application/json; charset=utf-8\r
       let setSpy: Spied<typeof cache.set>;
       beforeEach(async () => {
         cache = new InMemoryLRUCache();
-        setSpy = jest.spyOn(cache, 'set');
-        didResolveSource = jest.fn();
-        didEncounterErrors = jest.fn();
+        setSpy = spyOn(cache, 'set');
+        didResolveSource = fn();
+        didEncounterErrors = fn();
       });
 
       it('when ttlSeconds is set, passes ttl to the apq cache set call', async () => {

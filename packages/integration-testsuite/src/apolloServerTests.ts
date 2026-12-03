@@ -58,9 +58,9 @@ import {
   ApolloServerPluginUsageReportingDisabled,
 } from '@apollo/server/plugin/disabled';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
-import { jest, expect } from '@jest/globals';
 import type { IntegrationTestRunner } from './runner.js';
-import type { Mock } from 'jest-mock';
+import { expect } from 'expect';
+import { fn, type Mock } from 'jest-mock';
 import type {
   GatewayExecutor,
   GatewayGraphQLRequestContext,
@@ -75,10 +75,10 @@ import {
 const quietLogger = loglevel.getLogger('quiet');
 function mockLogger() {
   return {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
+    debug: fn(),
+    info: fn(),
+    warn: fn(),
+    error: fn(),
   };
 }
 
@@ -233,7 +233,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
             },
           });
 
-          const formatError = jest.fn((error: GraphQLFormattedError) => {
+          const formatError = fn((error: GraphQLFormattedError) => {
             expect(error).toMatchObject({ message: expect.any(String) });
             return error;
           });
@@ -580,7 +580,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
         });
 
         it("accepts a gateway's schema and calls its executor", async () => {
-          const executor = jest.fn<GatewayExecutor>();
+          const executor = fn<GatewayExecutor>();
           executor.mockReturnValue(
             Promise.resolve({ data: { testString: 'hi - but federated!' } }),
           );
@@ -600,7 +600,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
         });
 
         it('rejects invalid variables with BAD_USER_INPUT without calling the gateway executor', async () => {
-          const executor = jest.fn<GatewayExecutor>();
+          const executor = fn<GatewayExecutor>();
           executor.mockReturnValue(Promise.resolve({ data: { echo: 1 } }));
 
           const { gateway } = makeGatewayMock({
@@ -794,11 +794,11 @@ export function defineIntegrationTestSuiteApolloServerTests(
       it('wraps thrown error from validation rules', async () => {
         const logger = mockLogger();
 
-        const throwError = jest.fn(() => {
+        const throwError = fn(() => {
           throw new Error('nope');
         });
 
-        const formatError = jest.fn((error: GraphQLFormattedError) => {
+        const formatError = fn((error: GraphQLFormattedError) => {
           expect(error).toMatchObject({ message: expect.any(String) });
           return error;
         });
@@ -951,7 +951,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
           let uri: string;
 
           beforeEach(async () => {
-            throwError = jest.fn();
+            throwError = fn();
           });
 
           const setupApolloServerAndFetchPair = async (
@@ -1559,10 +1559,10 @@ content-type: application/json; charset=utf-8\r
 
       it('errors thrown in plugins call formatError and are wrapped', async () => {
         const pluginError = new Error('nope');
-        const pluginCalled = jest.fn(() => {
+        const pluginCalled = fn(() => {
           throw pluginError;
         });
-        const formatError = jest.fn(
+        const formatError = fn(
           (formattedError: GraphQLFormattedError, error: unknown) => {
             // Errors thrown by plugins are generally replaced with "Internal
             // server error" and logged.
@@ -1578,7 +1578,7 @@ content-type: application/json; charset=utf-8\r
         );
         const logger = mockLogger();
         const unexpectedErrorProcessingRequest =
-          jest.fn<
+          fn<
             NonNullable<ApolloServerPlugin['unexpectedErrorProcessingRequest']>
           >();
         const uri = await createServerAndGetUrl({
@@ -1660,7 +1660,7 @@ content-type: application/json; charset=utf-8\r
               },
             },
           };
-          const spy = jest.fn(async () => ({}));
+          const spy = fn(async () => ({}));
           const uri = await createServerAndGetUrl(
             {
               typeDefs,
@@ -1684,7 +1684,7 @@ content-type: application/json; charset=utf-8\r
         describe('context cloning', () => {
           it('clones the context for request pipeline requests', async () => {
             const uniqueContext = { key: 'major' };
-            const spy = jest.fn(() => 'hi');
+            const spy = fn(() => 'hi');
             const typeDefs = gql`
               type Query {
                 hello: String
@@ -1722,7 +1722,7 @@ content-type: application/json; charset=utf-8\r
           // https://github.com/apollographql/apollo-server/issues/4170
           it('for every request with executeOperation', async () => {
             const uniqueContext = { key: 'major' };
-            const spy = jest.fn(() => 'hi');
+            const spy = fn(() => 'hi');
             const typeDefs = gql`
               type Query {
                 hello: String
@@ -1774,7 +1774,7 @@ content-type: application/json; charset=utf-8\r
 
           it('can be an async function', async () => {
             const uniqueContext = { key: 'major' };
-            const spy = jest.fn(() => 'hi');
+            const spy = fn(() => 'hi');
             const typeDefs = gql`
               type Query {
                 hello: String
@@ -1819,7 +1819,7 @@ content-type: application/json; charset=utf-8\r
                   },
                 },
               };
-              const contextCreationDidFail = jest.fn<() => Promise<void>>();
+              const contextCreationDidFail = fn<() => Promise<void>>();
               const uri = await createServerAndGetUrl(
                 {
                   typeDefs,
@@ -2837,7 +2837,7 @@ content-type: application/json; charset=utf-8\r
       );
 
       it('passes apollo data to the gateway', async () => {
-        const optionsSpy = jest.fn();
+        const optionsSpy = fn();
 
         const { gateway } = makeGatewayMock({
           schema,
@@ -2870,7 +2870,7 @@ content-type: application/json; charset=utf-8\r
       });
 
       it('unsubscribes from schema update on close', async () => {
-        const unsubscribeSpy = jest.fn();
+        const unsubscribeSpy = fn();
         const { gateway } = makeGatewayMock({
           schema,
           executor: async () => ({}),
@@ -2911,7 +2911,7 @@ content-type: application/json; charset=utf-8\r
         const uri = await createServerAndGetUrl({
           gateway,
         });
-        const fetchComplete = jest.fn();
+        const fetchComplete = fn();
         const apolloFetch = createApolloFetch({ uri });
         const result = apolloFetch({ query: '{testString}' }).then((result) => {
           fetchComplete(result);
