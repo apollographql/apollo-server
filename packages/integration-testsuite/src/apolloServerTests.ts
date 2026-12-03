@@ -58,15 +58,9 @@ import {
   ApolloServerPluginUsageReportingDisabled,
 } from '@apollo/server/plugin/disabled';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
-import {
-  jest,
-  describe,
-  expect,
-  beforeEach,
-  afterEach,
-  it,
-} from '@jest/globals';
-import type { Mock } from 'jest-mock';
+import type { IntegrationTestRunner } from './runner.js';
+import { expect } from 'expect';
+import { fn, type Mock } from 'jest-mock';
 import type {
   GatewayExecutor,
   GatewayGraphQLRequestContext,
@@ -81,10 +75,10 @@ import {
 const quietLogger = loglevel.getLogger('quiet');
 function mockLogger() {
   return {
-    debug: jest.fn(),
-    info: jest.fn(),
-    warn: jest.fn(),
-    error: jest.fn(),
+    debug: fn(),
+    info: fn(),
+    warn: fn(),
+    error: fn(),
   };
 }
 
@@ -164,6 +158,7 @@ const makeGatewayMock = ({
 };
 
 export function defineIntegrationTestSuiteApolloServerTests(
+  runner: IntegrationTestRunner,
   createServerWithoutRememberingToCleanItUp: CreateServerForIntegrationTests,
   options: {
     // Serverless integrations tell us that they start in the background,
@@ -174,6 +169,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
     noIncrementalDelivery?: boolean;
   } = {},
 ) {
+  const { describe, beforeEach, afterEach, it } = runner;
   describe('apolloServerTests.ts', () => {
     let serverToCleanUp: ApolloServer | null = null;
     let extraCleanup: (() => Promise<void>) | null = null;
@@ -237,7 +233,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
             },
           });
 
-          const formatError = jest.fn((error: GraphQLFormattedError) => {
+          const formatError = fn((error: GraphQLFormattedError) => {
             expect(error).toMatchObject({ message: expect.any(String) });
             return error;
           });
@@ -517,12 +513,10 @@ export function defineIntegrationTestSuiteApolloServerTests(
           expect(result.errors[0].message).toBe(
             'Variable "$x" has invalid value: Something bad happened',
           );
-          expect(result.errors[0].extensions).toMatchInlineSnapshot(`
-            {
-              "code": "BAD_USER_INPUT",
-              "custom": "foo",
-            }
-          `);
+          expect(result.errors[0].extensions).toEqual({
+            code: 'BAD_USER_INPUT',
+            custom: 'foo',
+          });
         });
 
         it('catches custom scalar parseValue and preserves code', async () => {
@@ -558,12 +552,10 @@ export function defineIntegrationTestSuiteApolloServerTests(
           expect(result.errors[0].message).toBe(
             'Variable "$x" has invalid value: Something bad happened',
           );
-          expect(result.errors[0].extensions).toMatchInlineSnapshot(`
-            {
-              "code": "CUSTOMIZED",
-              "custom": "foo",
-            }
-          `);
+          expect(result.errors[0].extensions).toEqual({
+            code: 'CUSTOMIZED',
+            custom: 'foo',
+          });
         });
       });
 
@@ -588,7 +580,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
         });
 
         it("accepts a gateway's schema and calls its executor", async () => {
-          const executor = jest.fn<GatewayExecutor>();
+          const executor = fn<GatewayExecutor>();
           executor.mockReturnValue(
             Promise.resolve({ data: { testString: 'hi - but federated!' } }),
           );
@@ -608,7 +600,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
         });
 
         it('rejects invalid variables with BAD_USER_INPUT without calling the gateway executor', async () => {
-          const executor = jest.fn<GatewayExecutor>();
+          const executor = fn<GatewayExecutor>();
           executor.mockReturnValue(Promise.resolve({ data: { echo: 1 } }));
 
           const { gateway } = makeGatewayMock({
@@ -658,13 +650,12 @@ export function defineIntegrationTestSuiteApolloServerTests(
               .post('/')
               .send({ query: '{__typename}' });
             expect(res.status).toEqual(500);
-            expect(res.header['content-type']).toMatchInlineSnapshot(
-              `"application/json; charset=utf-8"`,
+            expect(res.header['content-type']).toBe(
+              `application/json; charset=utf-8`,
             );
-            expect(res.text).toMatchInlineSnapshot(`
-              "{"errors":[{"message":"This data graph is missing a valid configuration. More details may be available in the server logs.","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}
-              "
-            `);
+            expect(res.text)
+              .toBe(`{"errors":[{"message":"This data graph is missing a valid configuration. More details may be available in the server logs.","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}
+`);
 
             // The error is logged once immediately when startup fails, and
             // again during the request.
@@ -803,11 +794,11 @@ export function defineIntegrationTestSuiteApolloServerTests(
       it('wraps thrown error from validation rules', async () => {
         const logger = mockLogger();
 
-        const throwError = jest.fn(() => {
+        const throwError = fn(() => {
           throw new Error('nope');
         });
 
-        const formatError = jest.fn((error: GraphQLFormattedError) => {
+        const formatError = fn((error: GraphQLFormattedError) => {
           expect(error).toMatchObject({ message: expect.any(String) });
           return error;
         });
@@ -825,18 +816,16 @@ export function defineIntegrationTestSuiteApolloServerTests(
             .post('/')
             .send({ query: INTROSPECTION_QUERY });
           expect(res.status).toBe(500);
-          expect(res.body).toMatchInlineSnapshot(`
-            {
-              "errors": [
-                {
-                  "extensions": {
-                    "code": "INTERNAL_SERVER_ERROR",
-                  },
-                  "message": "Internal server error",
+          expect(res.body).toEqual({
+            errors: [
+              {
+                extensions: {
+                  code: 'INTERNAL_SERVER_ERROR',
                 },
-              ],
-            }
-          `);
+                message: 'Internal server error',
+              },
+            ],
+          });
           expect(formatError).toHaveBeenCalledTimes(1);
           expect(throwError).toHaveBeenCalledTimes(1);
           expect(logger.error).toHaveBeenCalledTimes(1);
@@ -850,18 +839,16 @@ export function defineIntegrationTestSuiteApolloServerTests(
             .post('/')
             .send({ query: TEST_STRING_QUERY });
           expect(res.status).toBe(500);
-          expect(res.body).toMatchInlineSnapshot(`
-            {
-              "errors": [
-                {
-                  "extensions": {
-                    "code": "INTERNAL_SERVER_ERROR",
-                  },
-                  "message": "Internal server error",
+          expect(res.body).toEqual({
+            errors: [
+              {
+                extensions: {
+                  code: 'INTERNAL_SERVER_ERROR',
                 },
-              ],
-            }
-          `);
+                message: 'Internal server error',
+              },
+            ],
+          });
           expect(formatError).toHaveBeenCalledTimes(2);
           expect(throwError).toHaveBeenCalledTimes(2);
           expect(logger.error).toHaveBeenCalledTimes(2);
@@ -954,8 +941,8 @@ export function defineIntegrationTestSuiteApolloServerTests(
           return await reportIngress.listen();
         });
 
-        afterEach((done) => {
-          (reportIngress.stop() || Promise.resolve()).then(() => done());
+        afterEach(async () => {
+          await reportIngress.stop();
         });
 
         describe('traces', () => {
@@ -964,7 +951,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
           let uri: string;
 
           beforeEach(async () => {
-            throwError = jest.fn();
+            throwError = fn();
           });
 
           const setupApolloServerAndFetchPair = async (
@@ -1199,24 +1186,20 @@ export function defineIntegrationTestSuiteApolloServerTests(
                 }),
               });
               expect(response.status).toBe(200);
-              expect(
-                response.headers.get('content-type'),
-              ).toMatchInlineSnapshot(
-                `"multipart/mixed; boundary="-"; incrementalSpec=v0.2"`,
+              expect(response.headers.get('content-type')).toBe(
+                `multipart/mixed; boundary="-"; incrementalSpec=v0.2`,
               );
-              expect(await response.text()).toMatchInlineSnapshot(`
-                "
-                ---
-                content-type: application/json; charset=utf-8
-
-                {"data":{"justAField":"a string"},"pending":[{"id":"0","path":[]}],"hasNext":true}
-                ---
-                content-type: application/json; charset=utf-8
-
-                {"hasNext":false,"incremental":[{"id":"0","data":{"delayedFoo":{"bar":"hi"}}}],"completed":[{"id":"0"}]}
-                -----
-                "
-              `);
+              expect(await response.text()).toBe(`\r
+---\r
+content-type: application/json; charset=utf-8\r
+\r
+{"data":{"justAField":"a string"},"pending":[{"id":"0","path":[]}],"hasNext":true}\r
+---\r
+content-type: application/json; charset=utf-8\r
+\r
+{"hasNext":false,"incremental":[{"id":"0","data":{"delayedFoo":{"bar":"hi"}}}],"completed":[{"id":"0"}]}\r
+-----\r
+`);
               const reports = await reportIngress.promiseOfReports;
               expect(reports.length).toBe(1);
               expect(Object.keys(reports[0].tracesPerQuery)).toHaveLength(1);
@@ -1508,20 +1491,18 @@ export function defineIntegrationTestSuiteApolloServerTests(
               expect(trace.root!.child!.length).toBe(1);
 
               // The child should maintain the path and message
-              expect(trace.root!.child![0].error).toMatchInlineSnapshot(`
-                [
-                  {
-                    "json": "{"message":"should be unmodified","locations":[{"line":1,"column":2}],"path":["fieldWhichWillError"],"extensions":{"custom":"extension"}}",
-                    "location": [
-                      {
-                        "column": 2,
-                        "line": 1,
-                      },
-                    ],
-                    "message": "should be unmodified",
-                  },
-                ]
-              `);
+              expect(trace.root!.child![0].error).toEqual([
+                {
+                  json: `{"message":"should be unmodified","locations":[{"line":1,"column":2}],"path":["fieldWhichWillError"],"extensions":{"custom":"extension"}}`,
+                  location: [
+                    {
+                      column: 2,
+                      line: 1,
+                    },
+                  ],
+                  message: 'should be unmodified',
+                },
+              ]);
             });
 
             it('masked', async () => {
@@ -1559,20 +1540,18 @@ export function defineIntegrationTestSuiteApolloServerTests(
               expect(trace.root!.child!.length).toBe(1);
 
               // The child should maintain the path, but have its message masked
-              expect(trace.root!.child![0].error).toMatchInlineSnapshot(`
-                [
-                  {
-                    "json": "{"message":"<masked>","locations":[{"line":1,"column":2}],"path":["fieldWhichWillError"],"extensions":{"maskedBy":"ApolloServerPluginUsageReporting"}}",
-                    "location": [
-                      {
-                        "column": 2,
-                        "line": 1,
-                      },
-                    ],
-                    "message": "<masked>",
-                  },
-                ]
-              `);
+              expect(trace.root!.child![0].error).toEqual([
+                {
+                  json: `{"message":"<masked>","locations":[{"line":1,"column":2}],"path":["fieldWhichWillError"],"extensions":{"maskedBy":"ApolloServerPluginUsageReporting"}}`,
+                  location: [
+                    {
+                      column: 2,
+                      line: 1,
+                    },
+                  ],
+                  message: '<masked>',
+                },
+              ]);
             });
           });
         });
@@ -1580,10 +1559,10 @@ export function defineIntegrationTestSuiteApolloServerTests(
 
       it('errors thrown in plugins call formatError and are wrapped', async () => {
         const pluginError = new Error('nope');
-        const pluginCalled = jest.fn(() => {
+        const pluginCalled = fn(() => {
           throw pluginError;
         });
-        const formatError = jest.fn(
+        const formatError = fn(
           (formattedError: GraphQLFormattedError, error: unknown) => {
             // Errors thrown by plugins are generally replaced with "Internal
             // server error" and logged.
@@ -1599,7 +1578,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
         );
         const logger = mockLogger();
         const unexpectedErrorProcessingRequest =
-          jest.fn<
+          fn<
             NonNullable<ApolloServerPlugin['unexpectedErrorProcessingRequest']>
           >();
         const uri = await createServerAndGetUrl({
@@ -1681,7 +1660,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
               },
             },
           };
-          const spy = jest.fn(async () => ({}));
+          const spy = fn(async () => ({}));
           const uri = await createServerAndGetUrl(
             {
               typeDefs,
@@ -1705,7 +1684,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
         describe('context cloning', () => {
           it('clones the context for request pipeline requests', async () => {
             const uniqueContext = { key: 'major' };
-            const spy = jest.fn(() => 'hi');
+            const spy = fn(() => 'hi');
             const typeDefs = gql`
               type Query {
                 hello: String
@@ -1743,7 +1722,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
           // https://github.com/apollographql/apollo-server/issues/4170
           it('for every request with executeOperation', async () => {
             const uniqueContext = { key: 'major' };
-            const spy = jest.fn(() => 'hi');
+            const spy = fn(() => 'hi');
             const typeDefs = gql`
               type Query {
                 hello: String
@@ -1795,7 +1774,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
 
           it('can be an async function', async () => {
             const uniqueContext = { key: 'major' };
-            const spy = jest.fn(() => 'hi');
+            const spy = fn(() => 'hi');
             const typeDefs = gql`
               type Query {
                 hello: String
@@ -1840,7 +1819,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
                   },
                 },
               };
-              const contextCreationDidFail = jest.fn<() => Promise<void>>();
+              const contextCreationDidFail = fn<() => Promise<void>>();
               const uri = await createServerAndGetUrl(
                 {
                   typeDefs,
@@ -1893,58 +1872,59 @@ export function defineIntegrationTestSuiteApolloServerTests(
                     extensions: { code: 'SOME_CODE' },
                   }),
                 ),
-              ).toMatchInlineSnapshot(`
-                {
-                  "contextCreationDidFailMockCalls": [
-                    [
-                      {
-                        "error": [GraphQLError: valid result],
-                      },
-                    ],
+              ).toEqual({
+                contextCreationDidFailMockCalls: [
+                  [
+                    {
+                      error: expect.objectContaining({
+                        name: 'GraphQLError',
+                        message: `valid result`,
+                      }),
+                    },
                   ],
-                  "result": {
-                    "errors": [
-                      {
-                        "extensions": {
-                          "code": "SOME_CODE",
-                          "formatErrorCalled": true,
-                        },
-                        "message": "valid result",
+                ],
+                result: {
+                  errors: [
+                    {
+                      extensions: {
+                        code: 'SOME_CODE',
+                        formatErrorCalled: true,
                       },
-                    ],
-                  },
-                  "specialHeader": null,
-                  "status": 500,
-                }
-              `);
+                      message: 'valid result',
+                    },
+                  ],
+                },
+                specialHeader: null,
+                status: 500,
+              });
             });
 
             it('GraphQLErrors are formatted, defaulting to INTERNAL_SERVER_ERROR', async () => {
-              expect(await run(new GraphQLError('some error')))
-                .toMatchInlineSnapshot(`
-                {
-                  "contextCreationDidFailMockCalls": [
-                    [
-                      {
-                        "error": [GraphQLError: some error],
-                      },
-                    ],
+              expect(await run(new GraphQLError('some error'))).toEqual({
+                contextCreationDidFailMockCalls: [
+                  [
+                    {
+                      error: expect.objectContaining({
+                        name: 'GraphQLError',
+                        message: `some error`,
+                      }),
+                    },
                   ],
-                  "result": {
-                    "errors": [
-                      {
-                        "extensions": {
-                          "code": "INTERNAL_SERVER_ERROR",
-                          "formatErrorCalled": true,
-                        },
-                        "message": "some error",
+                ],
+                result: {
+                  errors: [
+                    {
+                      extensions: {
+                        code: 'INTERNAL_SERVER_ERROR',
+                        formatErrorCalled: true,
                       },
-                    ],
-                  },
-                  "specialHeader": null,
-                  "status": 500,
-                }
-              `);
+                      message: 'some error',
+                    },
+                  ],
+                },
+                specialHeader: null,
+                status: 500,
+              });
             });
 
             it('GraphQLErrors are formatted, obeying http extension', async () => {
@@ -1959,58 +1939,59 @@ export function defineIntegrationTestSuiteApolloServerTests(
                     },
                   }),
                 ),
-              ).toMatchInlineSnapshot(`
-                {
-                  "contextCreationDidFailMockCalls": [
-                    [
-                      {
-                        "error": [GraphQLError: some error],
-                      },
-                    ],
+              ).toEqual({
+                contextCreationDidFailMockCalls: [
+                  [
+                    {
+                      error: expect.objectContaining({
+                        name: 'GraphQLError',
+                        message: `some error`,
+                      }),
+                    },
                   ],
-                  "result": {
-                    "errors": [
-                      {
-                        "extensions": {
-                          "code": "INTERNAL_SERVER_ERROR",
-                          "formatErrorCalled": true,
-                        },
-                        "message": "some error",
+                ],
+                result: {
+                  errors: [
+                    {
+                      extensions: {
+                        code: 'INTERNAL_SERVER_ERROR',
+                        formatErrorCalled: true,
                       },
-                    ],
-                  },
-                  "specialHeader": "hello",
-                  "status": 404,
-                }
-              `);
+                      message: 'some error',
+                    },
+                  ],
+                },
+                specialHeader: 'hello',
+                status: 404,
+              });
             });
 
             it('non-GraphQLErrors are formatted', async () => {
-              expect(await run(new Error('random error')))
-                .toMatchInlineSnapshot(`
-                {
-                  "contextCreationDidFailMockCalls": [
-                    [
-                      {
-                        "error": [Error: random error],
-                      },
-                    ],
+              expect(await run(new Error('random error'))).toEqual({
+                contextCreationDidFailMockCalls: [
+                  [
+                    {
+                      error: expect.objectContaining({
+                        name: 'Error',
+                        message: `random error`,
+                      }),
+                    },
                   ],
-                  "result": {
-                    "errors": [
-                      {
-                        "extensions": {
-                          "code": "INTERNAL_SERVER_ERROR",
-                          "formatErrorCalled": true,
-                        },
-                        "message": "Context creation failed: random error",
+                ],
+                result: {
+                  errors: [
+                    {
+                      extensions: {
+                        code: 'INTERNAL_SERVER_ERROR',
+                        formatErrorCalled: true,
                       },
-                    ],
-                  },
-                  "specialHeader": null,
-                  "status": 500,
-                }
-              `);
+                      message: 'Context creation failed: random error',
+                    },
+                  ],
+                },
+                specialHeader: null,
+                status: 500,
+              });
             });
           });
         });
@@ -2856,7 +2837,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
       );
 
       it('passes apollo data to the gateway', async () => {
-        const optionsSpy = jest.fn();
+        const optionsSpy = fn();
 
         const { gateway } = makeGatewayMock({
           schema,
@@ -2889,7 +2870,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
       });
 
       it('unsubscribes from schema update on close', async () => {
-        const unsubscribeSpy = jest.fn();
+        const unsubscribeSpy = fn();
         const { gateway } = makeGatewayMock({
           schema,
           executor: async () => ({}),
@@ -2930,7 +2911,7 @@ export function defineIntegrationTestSuiteApolloServerTests(
         const uri = await createServerAndGetUrl({
           gateway,
         });
-        const fetchComplete = jest.fn();
+        const fetchComplete = fn();
         const apolloFetch = createApolloFetch({ uri });
         const result = apolloFetch({ query: '{testString}' }).then((result) => {
           fetchComplete(result);

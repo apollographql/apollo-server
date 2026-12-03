@@ -41,15 +41,9 @@ import type {
 import { HeaderMap } from '@apollo/server';
 import { ApolloServerPluginCacheControl } from '@apollo/server/plugin/cacheControl';
 import { ApolloServerPluginCacheControlDisabled } from '@apollo/server/plugin/disabled';
-import {
-  jest,
-  it,
-  describe,
-  expect,
-  beforeEach,
-  afterEach,
-} from '@jest/globals';
-import type { Mock, Spied } from 'jest-mock';
+import type { IntegrationTestRunner } from './runner.js';
+import { expect } from 'expect';
+import { fn, spyOn, type Mock, type Spied } from 'jest-mock';
 import { cacheControlFromInfo } from '@apollo/cache-control-types';
 import {
   ApolloServerErrorCode,
@@ -266,12 +260,14 @@ const schema = new GraphQLSchema({
 });
 
 export function defineIntegrationTestSuiteHttpServerTests(
+  runner: IntegrationTestRunner,
   createServer: CreateServerForIntegrationTests,
   options: {
     serverIsStartedInBackground?: boolean;
     noIncrementalDelivery?: boolean;
   } = {},
 ) {
+  const { it, describe, beforeEach, afterEach } = runner;
   describe('httpServerTests.ts', () => {
     let didEncounterErrors: Mock<
       NonNullable<GraphQLRequestListener<BaseContext>['didEncounterErrors']>
@@ -396,24 +392,22 @@ export function defineIntegrationTestSuiteHttpServerTests(
         });
 
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "GRAPHQL_PARSE_FAILED",
-                },
-                "locations": [
-                  {
-                    "column": 2,
-                    "line": 1,
-                  },
-                ],
-                "message": "Syntax Error: Expected Name, found <EOF>.",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'GRAPHQL_PARSE_FAILED',
               },
-            ],
-          }
-        `);
+              locations: [
+                {
+                  column: 2,
+                  line: 1,
+                },
+              ],
+              message: 'Syntax Error: Expected Name, found <EOF>.',
+            },
+          ],
+        });
       });
 
       it('returns an error on validation failure', async () => {
@@ -423,24 +417,22 @@ export function defineIntegrationTestSuiteHttpServerTests(
         });
 
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "GRAPHQL_VALIDATION_FAILED",
-                },
-                "locations": [
-                  {
-                    "column": 3,
-                    "line": 1,
-                  },
-                ],
-                "message": "Cannot query field "hello" on type "QueryType".",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'GRAPHQL_VALIDATION_FAILED',
               },
-            ],
-          }
-        `);
+              locations: [
+                {
+                  column: 3,
+                  line: 1,
+                },
+              ],
+              message: `Cannot query field "hello" on type "QueryType".`,
+            },
+          ],
+        });
       });
 
       it('unknown operation name returns 400 and OPERATION_RESOLUTION_FAILURE', async () => {
@@ -451,18 +443,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
         });
 
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "OPERATION_RESOLUTION_FAILURE",
-                },
-                "message": "Unknown operation named "NotBadName".",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'OPERATION_RESOLUTION_FAILURE',
               },
-            ],
-          }
-        `);
+              message: `Unknown operation named "NotBadName".`,
+            },
+          ],
+        });
       });
 
       it('unknown operation name returns 400 and OPERATION_RESOLUTION_FAILURE for GET requests', async () => {
@@ -476,18 +466,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
           });
 
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "OPERATION_RESOLUTION_FAILURE",
-                },
-                "message": "Unknown operation named "NotBadName".",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'OPERATION_RESOLUTION_FAILURE',
               },
-            ],
-          }
-        `);
+              message: `Unknown operation named "NotBadName".`,
+            },
+          ],
+        });
       });
 
       it('throwing in didResolveOperation results in error with default HTTP status code', async () => {
@@ -509,18 +497,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .post('/')
           .send({ query: `{ testString }` });
         expect(res.status).toEqual(500);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "INTERNAL_SERVER_ERROR",
-                },
-                "message": "error with default status",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'INTERNAL_SERVER_ERROR',
               },
-            ],
-          }
-        `);
+              message: 'error with default status',
+            },
+          ],
+        });
       });
 
       it('throwing in didResolveOperation results in error with specified HTTP status code', async () => {
@@ -544,18 +530,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .post('/')
           .send({ query: `{ testString }` });
         expect(res.status).toEqual(401);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "OH_NO",
-                },
-                "message": "error with another status",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'OH_NO',
               },
-            ],
-          }
-        `);
+              message: 'error with another status',
+            },
+          ],
+        });
       });
 
       it('multiple operations with no `operationName` specified returns 400 and OPERATION_RESOLUTION_FAILURE', async () => {
@@ -570,18 +554,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
           });
 
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "OPERATION_RESOLUTION_FAILURE",
-                },
-                "message": "Must provide operation name if query contains multiple operations.",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'OPERATION_RESOLUTION_FAILURE',
               },
-            ],
-          }
-        `);
+              message:
+                'Must provide operation name if query contains multiple operations.',
+            },
+          ],
+        });
       });
 
       it('throws an error if GET query is missing', async () => {
@@ -590,19 +573,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .get(`/`)
           .set('apollo-require-preflight', 't');
         expect(res.status).toEqual(400);
-        expect(JSON.parse((res.error as HTTPError).text))
-          .toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "BAD_REQUEST",
-                },
-                "message": "GraphQL operations must contain a non-empty \`query\` or a \`persistedQuery\` extension.",
+        expect(JSON.parse((res.error as HTTPError).text)).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'BAD_REQUEST',
               },
-            ],
-          }
-        `);
+              message:
+                'GraphQL operations must contain a non-empty \`query\` or a \`persistedQuery\` extension.',
+            },
+          ],
+        });
       });
 
       it('throws an error if GET request has a non-application/json content-type', async () => {
@@ -612,19 +593,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .set('apollo-require-preflight', 't')
           .set('content-type', 'text/plain');
         expect(res.status).toEqual(415);
-        expect(JSON.parse((res.error as HTTPError).text))
-          .toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "BAD_REQUEST",
-                },
-                "message": "GET requests may not have a content-type header other than application/json.",
+        expect(JSON.parse((res.error as HTTPError).text)).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'BAD_REQUEST',
               },
-            ],
-          }
-        `);
+              message:
+                'GET requests may not have a content-type header other than application/json.',
+            },
+          ],
+        });
       });
 
       it('throws an error if GET request has a non-preflighted non-application/json content-type', async () => {
@@ -637,19 +616,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .set('apollo-require-preflight', 't')
           .set('content-type', 'application/graphql');
         expect(res.status).toEqual(415);
-        expect(JSON.parse((res.error as HTTPError).text))
-          .toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "BAD_REQUEST",
-                },
-                "message": "GET requests may not have a content-type header other than application/json.",
+        expect(JSON.parse((res.error as HTTPError).text)).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'BAD_REQUEST',
               },
-            ],
-          }
-        `);
+              message:
+                'GET requests may not have a content-type header other than application/json.',
+            },
+          ],
+        });
       });
 
       it('throws an error if GET request has a malformed content-type', async () => {
@@ -659,19 +636,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .set('apollo-require-preflight', 't')
           .set('content-type', 'invalid');
         expect(res.status).toEqual(415);
-        expect(JSON.parse((res.error as HTTPError).text))
-          .toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "BAD_REQUEST",
-                },
-                "message": "GET requests may not have a content-type header other than application/json.",
+        expect(JSON.parse((res.error as HTTPError).text)).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'BAD_REQUEST',
               },
-            ],
-          }
-        `);
+              message:
+                'GET requests may not have a content-type header other than application/json.',
+            },
+          ],
+        });
       });
 
       it('allows GET requests with content-type application/json', async () => {
@@ -733,13 +708,11 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .query({ query: '{ testString }' })
           .send('[1, 2]');
         expect(res.status).toEqual(200);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "data": {
-              "testString": "it works",
-            },
-          }
-        `);
+        expect(res.body).toEqual({
+          data: {
+            testString: 'it works',
+          },
+        });
       });
 
       it('can handle a basic implicit GET request', async () => {
@@ -761,7 +734,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
       });
 
       it('throws error if trying to use mutation using GET request', async () => {
-        didEncounterErrors = jest.fn();
+        didEncounterErrors = fn();
         const app = await createApp({
           schema,
           plugins: [
@@ -783,18 +756,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
         await req.then((res) => {
           expect(res.status).toEqual(405);
           expect(res.headers['allow']).toEqual('POST');
-          expect(res.body).toMatchInlineSnapshot(`
-            {
-              "errors": [
-                {
-                  "extensions": {
-                    "code": "BAD_REQUEST",
-                  },
-                  "message": "GET requests only support query operations, not mutation operations",
+          expect(res.body).toEqual({
+            errors: [
+              {
+                extensions: {
+                  code: 'BAD_REQUEST',
                 },
-              ],
-            }
-          `);
+                message:
+                  'GET requests only support query operations, not mutation operations',
+              },
+            ],
+          });
         });
 
         expect(didEncounterErrors).toHaveBeenCalledWith(
@@ -810,7 +782,7 @@ export function defineIntegrationTestSuiteHttpServerTests(
       });
 
       it('throws error if trying to use mutation with fragment using GET request', async () => {
-        didEncounterErrors = jest.fn();
+        didEncounterErrors = fn();
         const app = await createApp({
           schema,
           plugins: [
@@ -839,18 +811,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
         await req.then((res) => {
           expect(res.status).toEqual(405);
           expect(res.headers['allow']).toEqual('POST');
-          expect(res.body).toMatchInlineSnapshot(`
-            {
-              "errors": [
-                {
-                  "extensions": {
-                    "code": "BAD_REQUEST",
-                  },
-                  "message": "GET requests only support query operations, not mutation operations",
+          expect(res.body).toEqual({
+            errors: [
+              {
+                extensions: {
+                  code: 'BAD_REQUEST',
                 },
-              ],
-            }
-          `);
+                message:
+                  'GET requests only support query operations, not mutation operations',
+              },
+            ],
+          });
         });
 
         expect(didEncounterErrors).toHaveBeenCalledWith(
@@ -1058,20 +1029,18 @@ export function defineIntegrationTestSuiteHttpServerTests(
               .post('/')
               .send([{ query: '{ten}' }, { query: '{twenty}' }]);
             expect(res.status).toEqual(200);
-            expect(res.body).toMatchInlineSnapshot(`
-                          [
-                            {
-                              "data": {
-                                "ten": null,
-                              },
-                            },
-                            {
-                              "data": {
-                                "twenty": null,
-                              },
-                            },
-                          ]
-                      `);
+            expect(res.body).toEqual([
+              {
+                data: {
+                  ten: null,
+                },
+              },
+              {
+                data: {
+                  twenty: null,
+                },
+              },
+            ]);
             expect(res.headers['cache-control']).toEqual('max-age=10, private');
           }
           {
@@ -1079,20 +1048,18 @@ export function defineIntegrationTestSuiteHttpServerTests(
               .post('/')
               .send([{ query: '{twenty}' }, { query: '{ten}' }]);
             expect(res.status).toEqual(200);
-            expect(res.body).toMatchInlineSnapshot(`
-                          [
-                            {
-                              "data": {
-                                "twenty": null,
-                              },
-                            },
-                            {
-                              "data": {
-                                "ten": null,
-                              },
-                            },
-                          ]
-                      `);
+            expect(res.body).toEqual([
+              {
+                data: {
+                  twenty: null,
+                },
+              },
+              {
+                data: {
+                  ten: null,
+                },
+              },
+            ]);
             expect(res.headers['cache-control']).toEqual('max-age=10, private');
           }
           {
@@ -1100,20 +1067,18 @@ export function defineIntegrationTestSuiteHttpServerTests(
               .post('/')
               .send([{ query: '{uncached}' }, { query: '{ten}' }]);
             expect(res.status).toEqual(200);
-            expect(res.body).toMatchInlineSnapshot(`
-                          [
-                            {
-                              "data": {
-                                "uncached": null,
-                              },
-                            },
-                            {
-                              "data": {
-                                "ten": null,
-                              },
-                            },
-                          ]
-                      `);
+            expect(res.body).toEqual([
+              {
+                data: {
+                  uncached: null,
+                },
+              },
+              {
+                data: {
+                  ten: null,
+                },
+              },
+            ]);
             expect(res.headers['cache-control']).toEqual('no-store');
           }
           {
@@ -1121,20 +1086,18 @@ export function defineIntegrationTestSuiteHttpServerTests(
               .post('/')
               .send([{ query: '{ten}' }, { query: '{uncached}' }]);
             expect(res.status).toEqual(200);
-            expect(res.body).toMatchInlineSnapshot(`
-                          [
-                            {
-                              "data": {
-                                "ten": null,
-                              },
-                            },
-                            {
-                              "data": {
-                                "uncached": null,
-                              },
-                            },
-                          ]
-                      `);
+            expect(res.body).toEqual([
+              {
+                data: {
+                  ten: null,
+                },
+              },
+              {
+                data: {
+                  uncached: null,
+                },
+              },
+            ]);
             expect(res.headers['cache-control']).toEqual('no-store');
           }
         });
@@ -1401,18 +1364,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
           variables: '{ "echo": "world" }',
         });
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "BAD_REQUEST",
-                },
-                "message": "\`variables\` in a POST body should be provided as an object, not a recursively JSON-encoded string.",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'BAD_REQUEST',
               },
-            ],
-          }
-        `);
+              message:
+                '\`variables\` in a POST body should be provided as an object, not a recursively JSON-encoded string.',
+            },
+          ],
+        });
       });
 
       it('POST does not handle a request with extensions as string', async () => {
@@ -1422,18 +1384,17 @@ export function defineIntegrationTestSuiteHttpServerTests(
           extensions: '{ "echo": "world" }',
         });
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "BAD_REQUEST",
-                },
-                "message": "\`extensions\` in a POST body should be provided as an object, not a recursively JSON-encoded string.",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'BAD_REQUEST',
               },
-            ],
-          }
-        `);
+              message:
+                '\`extensions\` in a POST body should be provided as an object, not a recursively JSON-encoded string.',
+            },
+          ],
+        });
       });
 
       it('can handle a request with operationName', async () => {
@@ -1608,18 +1569,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
         const req = request(app).post('/').send([]);
         return req.then((res) => {
           expect(res.status).toEqual(400);
-          expect(res.body).toMatchInlineSnapshot(`
-            {
-              "errors": [
-                {
-                  "extensions": {
-                    "code": "BAD_REQUEST",
-                  },
-                  "message": "No operations found in request.",
+          expect(res.body).toEqual({
+            errors: [
+              {
+                extensions: {
+                  code: 'BAD_REQUEST',
                 },
-              ],
-            }
-          `);
+                message: 'No operations found in request.',
+              },
+            ],
+          });
         });
       });
 
@@ -1668,18 +1627,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
           ]);
 
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "extensions": {
-                  "code": "BAD_REQUEST",
-                },
-                "message": "Operation batching disabled.",
+        expect(res.body).toEqual({
+          errors: [
+            {
+              extensions: {
+                code: 'BAD_REQUEST',
               },
-            ],
-          }
-        `);
+              message: 'Operation batching disabled.',
+            },
+          ],
+        });
       });
 
       it('clones batch context', async () => {
@@ -1921,18 +1878,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
           query: 'query test{ testError }',
         });
         expect(res.status).toEqual(200);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "data": {
-              "testError": null,
+        expect(res.body).toEqual({
+          data: {
+            testError: null,
+          },
+          errors: [
+            {
+              message: '--blank--',
             },
-            "errors": [
-              {
-                "message": "--blank--",
-              },
-            ],
-          }
-        `);
+          ],
+        });
         expect(error).toBeInstanceOf(GraphQLError);
         expect(error).toHaveProperty('path');
         expect(unwrapResolverError(error)).toBeInstanceOf(MyError);
@@ -1952,18 +1907,16 @@ export function defineIntegrationTestSuiteHttpServerTests(
           query: 'query test{ testGraphQLError }',
         });
         expect(res.status).toEqual(200);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "data": {
-              "testGraphQLError": null,
+        expect(res.body).toEqual({
+          data: {
+            testGraphQLError: null,
+          },
+          errors: [
+            {
+              message: '--blank--',
             },
-            "errors": [
-              {
-                "message": "--blank--",
-              },
-            ],
-          }
-        `);
+          ],
+        });
         expect(error).toBeInstanceOf(GraphQLError);
         // This is the locatedError so it's not our error.
         expect(error).not.toBeInstanceOf(MyGraphQLError);
@@ -1982,62 +1935,54 @@ export function defineIntegrationTestSuiteHttpServerTests(
         expect(res.status).toEqual(402);
         expect(res.headers.erroneous).toBe('indeed');
         expect(res.headers.felonious).toBe('nah');
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "data": {
-              "testGraphQLErrorWithHTTP1": null,
-              "testGraphQLErrorWithHTTP2": null,
-              "testGraphQLErrorWithHTTP3": null,
+        expect(res.body).toEqual({
+          data: {
+            testGraphQLErrorWithHTTP1: null,
+            testGraphQLErrorWithHTTP2: null,
+            testGraphQLErrorWithHTTP3: null,
+          },
+          errors: [
+            {
+              extensions: {
+                code: 'INTERNAL_SERVER_ERROR',
+              },
+              locations: [
+                {
+                  column: 13,
+                  line: 1,
+                },
+              ],
+              message: 'error 1',
+              path: ['testGraphQLErrorWithHTTP1'],
             },
-            "errors": [
-              {
-                "extensions": {
-                  "code": "INTERNAL_SERVER_ERROR",
-                },
-                "locations": [
-                  {
-                    "column": 13,
-                    "line": 1,
-                  },
-                ],
-                "message": "error 1",
-                "path": [
-                  "testGraphQLErrorWithHTTP1",
-                ],
+            {
+              extensions: {
+                code: 'INTERNAL_SERVER_ERROR',
               },
-              {
-                "extensions": {
-                  "code": "INTERNAL_SERVER_ERROR",
+              locations: [
+                {
+                  column: 39,
+                  line: 1,
                 },
-                "locations": [
-                  {
-                    "column": 39,
-                    "line": 1,
-                  },
-                ],
-                "message": "error 2",
-                "path": [
-                  "testGraphQLErrorWithHTTP2",
-                ],
+              ],
+              message: 'error 2',
+              path: ['testGraphQLErrorWithHTTP2'],
+            },
+            {
+              extensions: {
+                code: 'INTERNAL_SERVER_ERROR',
               },
-              {
-                "extensions": {
-                  "code": "INTERNAL_SERVER_ERROR",
+              locations: [
+                {
+                  column: 65,
+                  line: 1,
                 },
-                "locations": [
-                  {
-                    "column": 65,
-                    "line": 1,
-                  },
-                ],
-                "message": "error 3",
-                "path": [
-                  "testGraphQLErrorWithHTTP3",
-                ],
-              },
-            ],
-          }
-        `);
+              ],
+              message: 'error 3',
+              path: ['testGraphQLErrorWithHTTP3'],
+            },
+          ],
+        });
       });
 
       it('formatError receives correct error for parse failure', async () => {
@@ -2056,15 +2001,13 @@ export function defineIntegrationTestSuiteHttpServerTests(
           query: '}',
         });
         expect(res.status).toEqual(400);
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "errors": [
-              {
-                "message": "--blank--",
-              },
-            ],
-          }
-        `);
+        expect(res.body).toEqual({
+          errors: [
+            {
+              message: '--blank--',
+            },
+          ],
+        });
         expect(gotCorrectCode).toBe(true);
       });
 
@@ -2397,8 +2340,8 @@ export function defineIntegrationTestSuiteHttpServerTests(
               query: '{ first: testString ... @defer { testString } }',
             });
           expect(res.status).toEqual(200);
-          expect(res.header['content-type']).toMatchInlineSnapshot(
-            `"multipart/mixed; boundary="-"; incrementalSpec=v0.2"`,
+          expect(res.header['content-type']).toBe(
+            `multipart/mixed; boundary="-"; incrementalSpec=v0.2`,
           );
           expect(res.text).toEqual(`\r
 ---\r
@@ -2449,8 +2392,8 @@ content-type: application/json; charset=utf-8\r
               query: '{ testStrings @stream }',
             });
           expect(res.status).toEqual(200);
-          expect(res.header['content-type']).toMatchInlineSnapshot(
-            `"multipart/mixed; boundary="-"; incrementalSpec=v0.2"`,
+          expect(res.header['content-type']).toBe(
+            `multipart/mixed; boundary="-"; incrementalSpec=v0.2`,
           );
           expect(res.text).toEqual(`\r
 ---\r
@@ -2509,22 +2452,20 @@ content-type: application/json; charset=utf-8\r
 
           const res = await resPromise;
           expect(res.status).toEqual(200);
-          expect(res.header['content-type']).toMatchInlineSnapshot(
-            `"multipart/mixed; boundary="-"; incrementalSpec=v0.2"`,
+          expect(res.header['content-type']).toBe(
+            `multipart/mixed; boundary="-"; incrementalSpec=v0.2`,
           );
-          expect(res.text).toMatchInlineSnapshot(`
-            "
-            ---
-            content-type: application/json; charset=utf-8
-
-            {"data":{"testString":"it works"},"pending":[{"id":"0","path":[]}],"hasNext":true}
-            ---
-            content-type: application/json; charset=utf-8
-
-            {"hasNext":false,"incremental":[{"id":"0","data":{"barrierString":"we waited"}}],"completed":[{"id":"0"}]}
-            -----
-            "
-          `);
+          expect(res.text).toBe(`\r
+---\r
+content-type: application/json; charset=utf-8\r
+\r
+{"data":{"testString":"it works"},"pending":[{"id":"0","path":[]}],"hasNext":true}\r
+---\r
+content-type: application/json; charset=utf-8\r
+\r
+{"hasNext":false,"incremental":[{"id":"0","data":{"barrierString":"we waited"}}],"completed":[{"id":"0"}]}\r
+-----\r
+`);
         });
 
         it('completes pending parts with REQUEST_ABORTED when a plugin aborts the request after the first payload', async () => {
@@ -2647,9 +2588,9 @@ content-type: application/json; charset=utf-8\r
       let setSpy: Spied<typeof cache.set>;
       beforeEach(async () => {
         cache = new InMemoryLRUCache();
-        setSpy = jest.spyOn(cache, 'set');
-        didResolveSource = jest.fn();
-        didEncounterErrors = jest.fn();
+        setSpy = spyOn(cache, 'set');
+        didResolveSource = fn();
+        didEncounterErrors = fn();
       });
 
       it('when ttlSeconds is set, passes ttl to the apq cache set call', async () => {
@@ -3032,13 +2973,11 @@ content-type: application/json; charset=utf-8\r
         expect(res.headers['header-in']).toEqual('send this in');
         expect(res.headers['header-out']).toEqual('got it');
         expect(res.headers['got-status-from-plugin']).toEqual('202');
-        expect(res.body).toMatchInlineSnapshot(`
-          {
-            "data": {
-              "testString": "hi",
-            },
-          }
-        `);
+        expect(res.body).toEqual({
+          data: {
+            testString: 'hi',
+          },
+        });
       });
     });
   });
