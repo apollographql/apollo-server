@@ -33,25 +33,15 @@ export interface StartStandaloneServerOptions<TContext extends BaseContext> {
 // so we allow for that, too
 const validCharset = /^utf-(8|((16|32)(le|be)?))$/i;
 
-// The request target is normally a path (`/graphql?query=...`), but it may also
-// be an absolute URL (`http://host/graphql?query=...`); either way we only want
-// its query string. A path is appended to a placeholder origin rather than
-// resolved against it, because the WHATWG parser would otherwise read a path
-// starting with `//` as a scheme-relative URL with an empty host. Node's HTTP
-// parser accepts some request targets that are not valid URLs (for example
-// `GET http://[ HTTP/1.1`); answer those with a 400 rather than letting the
-// error propagate.
+// Node has no API for parsing an HTTP request target as such, and the usual
+// `new URL(req.url, base)` idiom misreads a path starting with `//` as a
+// scheme-relative URL. None is needed: a request target is an absolute path
+// (`/graphql?query=...`) or, rarely, an absolute URL, and it never carries a
+// fragment, so its query string is simply everything from the first `?`.
+// (Express's `parseurl` and Fastify's router do the same.)
 function searchFromRequestUrl(url: string): string {
-  try {
-    return url.startsWith('/')
-      ? new URL(`http://localhost${url}`).search
-      : new URL(url, 'http://localhost').search;
-  } catch (err) {
-    throw Object.assign(new Error('Invalid request URL'), {
-      status: 400,
-      cause: err,
-    });
-  }
+  const queryStart = url.indexOf('?');
+  return queryStart === -1 ? '' : url.slice(queryStart);
 }
 
 export async function startStandaloneServer(

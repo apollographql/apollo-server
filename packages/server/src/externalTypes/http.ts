@@ -15,10 +15,8 @@ export interface HTTPGraphQLRequest {
    * The part of the URL after the question mark (not including the #fragment),
    * or the empty string if there is no question mark. Including the question
    * mark in this string is allowed but not required. Do not %-decode this
-   * string. You can get this from a standard Node request by parsing
-   * `request.url` with the WHATWG `URL` API; see `startStandaloneServer` for
-   * an implementation that handles every request target Node's HTTP parser
-   * accepts.
+   * string. For a standard Node request this is the part of `request.url`
+   * from its first question mark; see `startStandaloneServer`.
    */
   search: string;
   // read by your body-parser or whatever. we poke at it to make it into
