@@ -7,7 +7,7 @@ import type {
   SchemaReportMutation,
   SchemaReportMutationVariables,
 } from '../../../plugin/schemaReporting/generated/operations';
-import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
 
 function mockReporterRequest(
@@ -88,7 +88,7 @@ describe('Schema reporter', () => {
     await expect(
       schemaReporter.reportSchema(false),
     ).rejects.toThrowErrorMatchingInlineSnapshot(
-      `"An unexpected HTTP status code (500) was encountered during schema reporting."`,
+      `[Error: An unexpected HTTP status code (500) was encountered during schema reporting.]`,
     );
   });
 
@@ -101,7 +101,7 @@ describe('Schema reporter', () => {
     await expect(
       schemaReporter.reportSchema(false),
     ).rejects.toThrowErrorMatchingInlineSnapshot(
-      `"Unexpected response shape from Apollo when reporting schema. If this continues, please reach out to support@apollographql.com. Received response: {"reportSchema":{"__typename":"ReportServerInfoResponse"}}"`,
+      `[Error: Unexpected response shape from Apollo when reporting schema. If this continues, please reach out to support@apollographql.com. Received response: {"reportSchema":{"__typename":"ReportServerInfoResponse"}}]`,
     );
   });
 

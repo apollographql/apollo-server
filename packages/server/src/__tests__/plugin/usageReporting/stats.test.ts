@@ -10,7 +10,7 @@ import {
   OurReport,
 } from '../../../plugin/usageReporting/stats';
 import { DurationHistogram } from '../../../plugin/usageReporting/durationHistogram';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 const statsContext = {
   clientVersion: 'version',

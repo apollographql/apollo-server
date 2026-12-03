@@ -378,6 +378,13 @@ export interface ApolloServerPluginUsageReportingOptions<
    * uses this option to disable usage reporting if the schema is a subgraph.
    */
   __onlyIfSchemaIsNotSubgraph?: boolean;
+  /**
+   * This option is for internal use by `@apollo/server` only.
+   *
+   * The random number generator consulted when `fieldLevelInstrumentation` is
+   * a number; defaults to `Math.random`. Tests pass a deterministic function.
+   */
+  __random?: () => number;
   //#endregion
 }
 

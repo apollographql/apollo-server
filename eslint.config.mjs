@@ -49,7 +49,7 @@ export default tseslint.config(
     rules: {
       // Enable import-x/extensions on all TS files because our ESM builds require
       // you to specify local imports as full paths with extensions. We don't
-      // need this on tests because Jest doesn't require it.
+      // need this on tests because Vitest doesn't require it.
       'import-x/extensions': ['error', 'ignorePackages'],
       // Disallow importing a node module without it being specified in
       // package.json. We don't enable this for tests because we regularly

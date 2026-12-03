@@ -28,55 +28,93 @@
 
 import http from 'http';
 import https from 'https';
-const a: any = require('awaiting');
-const request: any = require('requisition');
 import fs from 'fs';
+import { once } from 'events';
+import { setTimeout as delay } from 'timers/promises';
+import { Agent, request as undiciRequest } from 'undici';
 import { Stopper } from '../../../plugin/drainHttpServer/stoppable';
 import path from 'path';
 import type { AddressInfo } from 'net';
-import { describe, it, expect, afterEach, beforeEach } from '@jest/globals';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import resolvable, { type Resolvable } from '../../../utils/resolvable.js';
 function port(s: http.Server) {
   return (s.address() as AddressInfo).port;
 }
 
+// Awaits a promise that is expected to reject, and returns its error.
+async function failure(promise: Promise<unknown>): Promise<any> {
+  try {
+    await promise;
+  } catch (e) {
+    return e;
+  }
+  throw new Error('Expected promise to reject');
+}
+
+// An undici Agent (connection pool) plus whether requests through it should
+// let the server keep the connection open afterwards.
+interface TestAgent {
+  dispatcher: Agent;
+  keepAlive: boolean;
+}
+
+interface Response {
+  status: number;
+  // Resolves once the whole body has arrived; rejects if the connection closes
+  // first.
+  text(): Promise<string>;
+}
+
+// Sends a GET and resolves once the response headers arrive.
+async function request(url: string, agent: TestAgent): Promise<Response> {
+  const { statusCode, body } = await undiciRequest(url, {
+    dispatcher: agent.dispatcher,
+    headers: agent.keepAlive ? {} : { connection: 'close' },
+  });
+  const text = body.text();
+  // Not every test reads the body, and a reset on an unread body must not
+  // count as an unhandled rejection.
+  text.catch(() => {});
+  return { status: statusCode, text: () => text };
+}
+
 interface SchemeInfo {
-  agent: (opts?: http.AgentOptions) => http.Agent;
+  agent: (opts?: { keepAlive?: boolean }) => TestAgent;
   server: (handler?: http.RequestListener) => http.Server;
 }
 
-const agents: http.Agent[] = [];
-afterEach(() => {
-  agents.forEach((a) => a.destroy());
+const agents: Agent[] = [];
+afterEach(async () => {
+  await Promise.all(agents.map((a) => a.destroy()));
   agents.length = 0;
 });
 
+function testAgent(
+  keepAlive: boolean,
+  connect?: { rejectUnauthorized: boolean },
+): TestAgent {
+  const dispatcher = new Agent({ connect });
+  agents.push(dispatcher);
+  return { dispatcher, keepAlive };
+}
+
 const schemes: Record<string, SchemeInfo> = {
   http: {
-    agent: (opts = {}) => {
-      const a = new http.Agent(opts);
-      agents.push(a);
-      return a;
-    },
+    agent: ({ keepAlive = false } = {}) => testAgent(keepAlive),
     server: (handler) =>
       http.createServer(handler || ((_req, res) => res.end('hello'))),
   },
   https: {
-    agent: (opts = {}) => {
-      const a = new https.Agent(
-        Object.assign({ rejectUnauthorized: false }, opts),
-      );
-      agents.push(a);
-      return a;
-    },
+    agent: ({ keepAlive = false } = {}) =>
+      testAgent(keepAlive, { rejectUnauthorized: false }),
     server: (handler) =>
       https.createServer(
         {
           key: fs.readFileSync(
-            path.join(__dirname, 'stoppable', 'fixture.key'),
+            path.join(import.meta.dirname, 'stoppable', 'fixture.key'),
           ),
           cert: fs.readFileSync(
-            path.join(__dirname, 'stoppable', 'fixture.cert'),
+            path.join(import.meta.dirname, 'stoppable', 'fixture.cert'),
           ),
         },
         handler || ((_req, res) => res.end('hello')),
@@ -100,15 +138,16 @@ Object.keys(schemes).forEach((schemeName) => {
         server.on('close', () => closed++);
         server.listen(0);
         const p = port(server);
-        await a.event(server, 'listening');
-        const res1 = await request(`${schemeName}://localhost:${p}`).agent(
+        await once(server, 'listening');
+        const res1 = await request(
+          `${schemeName}://localhost:${p}`,
           scheme.agent(),
         );
         const text1 = await res1.text();
         expect(text1).toBe('hello');
         server.close();
-        const err = await a.failure(
-          request(`${schemeName}://localhost:${p}`).agent(scheme.agent()),
+        const err = await failure(
+          request(`${schemeName}://localhost:${p}`, scheme.agent()),
         );
         expect(err.code).toMatch(/ECONNREFUSED/);
         expect(closed).toBe(1);
@@ -120,15 +159,17 @@ Object.keys(schemes).forEach((schemeName) => {
         server.on('close', () => closed++);
         server.listen(0);
         const p = port(server);
-        await a.event(server, 'listening');
-        const res1 = await request(`${schemeName}://localhost:${p}`).agent(
+        await once(server, 'listening');
+        const res1 = await request(
+          `${schemeName}://localhost:${p}`,
           scheme.agent({ keepAlive: true }),
         );
         const text1 = await res1.text();
         expect(text1).toBe('hello');
         server.close();
-        const err = await a.failure(
-          request(`${schemeName}://localhost:${p}`).agent(
+        const err = await failure(
+          request(
+            `${schemeName}://localhost:${p}`,
             scheme.agent({ keepAlive: true }),
           ),
         );
@@ -155,19 +196,20 @@ Object.keys(schemes).forEach((schemeName) => {
         server.listen(0);
         const p = port(server);
 
-        const response = await request(`${schemeName}://localhost:${p}`).agent(
+        const response = await request(
+          `${schemeName}://localhost:${p}`,
           scheme.agent({ keepAlive: true }),
         );
         // ensure we got the headers, etc.
         expect(response.status).toBe(200);
 
         server.close();
-        await a.event(server, 'close');
+        await once(server, 'close');
 
         try {
           await response.text();
         } catch (e: any) {
-          expect(e.code).toMatch(/ECONNRESET/);
+          expect(e.code).toBe('UND_ERR_SOCKET');
         }
         // ensure the expectation in the catch block is reached (+ the one above)
         expect.assertions(2);
@@ -183,15 +225,16 @@ Object.keys(schemes).forEach((schemeName) => {
         server.on('close', () => closed++);
         server.listen(0);
         const p = port(server);
-        await a.event(server, 'listening');
-        const res1 = await request(`${schemeName}://localhost:${p}`).agent(
+        await once(server, 'listening');
+        const res1 = await request(
+          `${schemeName}://localhost:${p}`,
           scheme.agent(),
         );
         const text1 = await res1.text();
         expect(text1).toBe('hello');
         const gracefully = await stopper.stop();
-        const err = await a.failure(
-          request(`${schemeName}://localhost:${p}`).agent(scheme.agent()),
+        const err = await failure(
+          request(`${schemeName}://localhost:${p}`, scheme.agent()),
         );
         expect(err.code).toMatch(/ECONNREFUSED/);
         expect(closed).toBe(1);
@@ -206,15 +249,17 @@ Object.keys(schemes).forEach((schemeName) => {
         server.on('close', () => closed++);
         server.listen(0);
         const p = port(server);
-        await a.event(server, 'listening');
-        const res1 = await request(`${schemeName}://localhost:${p}`).agent(
+        await once(server, 'listening');
+        const res1 = await request(
+          `${schemeName}://localhost:${p}`,
           scheme.agent({ keepAlive: true }),
         );
         const text1 = await res1.text();
         expect(text1).toBe('hello');
         const gracefully = await stopper.stop();
-        const err = await a.failure(
-          request(`${schemeName}://localhost:${p}`).agent(
+        const err = await failure(
+          request(
+            `${schemeName}://localhost:${p}`,
             scheme.agent({ keepAlive: true }),
           ),
         );
@@ -235,18 +280,20 @@ Object.keys(schemes).forEach((schemeName) => {
       const stopper = new Stopper(server);
       server.listen(0);
       const p = port(server);
-      await a.event(server, 'listening');
+      await once(server, 'listening');
       // Send two requests and wait to receive headers.
       await Promise.all([
-        request(`${schemeName}://localhost:${p}`).agent(
+        request(
+          `${schemeName}://localhost:${p}`,
           scheme.agent({ keepAlive: true }),
         ),
-        request(`${schemeName}://localhost:${p}`).agent(
+        request(
+          `${schemeName}://localhost:${p}`,
           scheme.agent({ keepAlive: true }),
         ),
       ]);
       let closeCalled: boolean = false;
-      const closeEventPromise = a.event(server, 'close').then(() => {
+      const closeEventPromise = once(server, 'close').then(() => {
         closeCalled = true;
       });
       const abortController = new AbortController();
@@ -258,7 +305,7 @@ Object.keys(schemes).forEach((schemeName) => {
         });
 
       // Wait a while (number chosen here is arbitrary). Stopping should not have happened yet.
-      await a.delay(500);
+      await delay(500);
       expect(closeCalled).toBe(false);
       expect(gracefully).toBeNull();
 
@@ -271,9 +318,9 @@ Object.keys(schemes).forEach((schemeName) => {
       expect(gracefully).toBe(false);
       // It takes a moment for the `finish` events to happen. Loop waiting for
       // them to finish and update this data structure (if it never happens,
-      // we'll get a Jest timeout, which is the failure we want).
+      // we'll get a test timeout, which is the failure we want).
       while (stopper['requestCountPerSocket'].size > 0) {
-        await a.delay(20);
+        await delay(20);
       }
     });
 
@@ -301,10 +348,11 @@ Object.keys(schemes).forEach((schemeName) => {
       const stopper = new Stopper(server);
       server.listen(0);
       const p = port(server);
-      await a.event(server, 'listening');
+      await once(server, 'listening');
       const responses = await Promise.all(
         [1, 2, 3].map(() =>
-          request(`${schemeName}://localhost:${p}`).agent(
+          request(
+            `${schemeName}://localhost:${p}`,
             scheme.agent({ keepAlive: true }),
           ),
         ),
@@ -334,17 +382,19 @@ Object.keys(schemes).forEach((schemeName) => {
 
       server.listen(0);
       const p = port(server);
-      await a.event(server, 'listening');
+      await once(server, 'listening');
       const res = await Promise.all([
-        request(`${schemeName}://localhost:${p}/b250`).agent(
+        request(
+          `${schemeName}://localhost:${p}/b250`,
           scheme.agent({ keepAlive: true }),
         ),
-        request(`${schemeName}://localhost:${p}/b500`).agent(
+        request(
+          `${schemeName}://localhost:${p}/b500`,
           scheme.agent({ keepAlive: true }),
         ),
       ]);
       let closeCalled: boolean = false;
-      const closeEventPromise = a.event(server, 'close').then(() => {
+      const closeEventPromise = once(server, 'close').then(() => {
         closeCalled = true;
       });
       let gracefully: boolean | null = null;
@@ -353,14 +403,14 @@ Object.keys(schemes).forEach((schemeName) => {
       });
 
       // Wait a while. Stopping should not have happened yet,
-      await a.delay(250);
+      await delay(250);
       expect(closeCalled).toBe(false);
       expect(gracefully).toBeNull();
 
       // Let the first request resolve and wait a bit more. Stopping should
       // still not have happened.
       barriers.b250.resolve();
-      await a.delay(250);
+      await delay(250);
       expect(closeCalled).toBe(false);
       expect(gracefully).toBeNull();
 
@@ -391,7 +441,8 @@ Object.keys(schemes).forEach((schemeName) => {
         server.listen(0);
         const p = port(server);
 
-        const res = await request(`${schemeName}://localhost:${p}/`).agent(
+        const res = await request(
+          `${schemeName}://localhost:${p}/`,
           scheme.agent({ keepAlive: true }),
         );
         let gotBody = false;
@@ -401,7 +452,7 @@ Object.keys(schemes).forEach((schemeName) => {
         });
 
         // Wait a while. We shouldn't have finished reading the response yet.
-        await a.delay(250);
+        await delay(250);
         expect(gotBody).toBe(false);
 
         // Tell the server that its request should finish.
@@ -412,7 +463,7 @@ Object.keys(schemes).forEach((schemeName) => {
         expect(body).toBe('helloworld');
 
         // Wait for server to close.
-        await a.event(server, 'close');
+        await once(server, 'close');
       });
     }
   });

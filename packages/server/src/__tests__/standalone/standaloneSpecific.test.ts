@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from 'vitest';
 import { encode } from 'iconv-lite';
 import { ApolloServer } from '../..';
 import { startStandaloneServer } from '../../standalone';

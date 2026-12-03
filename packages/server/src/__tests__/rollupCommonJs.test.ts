@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from 'vitest';
 import commonjs from '@rollup/plugin-commonjs';
 import path from 'path';
 import { rollup, type OutputOptions } from 'rollup';
@@ -11,7 +11,14 @@ describe('@rollup/plugin-commonjs', () => {
       format: 'umd',
     };
     const bundle = await rollup({
-      input: path.resolve(__dirname, '..', '..', 'dist', 'cjs', 'index.js'),
+      input: path.resolve(
+        import.meta.dirname,
+        '..',
+        '..',
+        'dist',
+        'cjs',
+        'index.js',
+      ),
       plugins: [commonjs()],
       onwarn: () => {
         /* suppress warnings */

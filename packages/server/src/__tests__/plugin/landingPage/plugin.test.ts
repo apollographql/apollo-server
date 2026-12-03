@@ -1,6 +1,6 @@
 import { ApolloServer, HeaderMap } from '@apollo/server';
 import { ApolloServerPluginLandingPageProductionDefault } from '@apollo/server/plugin/landingPage/default';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import assert from 'assert';
 
 describe('ApolloServerPluginLandingPageDefault', () => {

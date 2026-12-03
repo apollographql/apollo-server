@@ -1,5 +1,5 @@
 import plugin from '../ApolloServerPluginResponseCache';
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 
 describe('Response cache plugin', () => {
   it('will instantiate when not called with options', () => {

@@ -3,7 +3,7 @@ import type { DocumentNode } from 'graphql';
 import gql from 'graphql-tag';
 import { InMemoryLRUCache } from '@apollo/utils.keyvaluecache';
 import { ApolloServer } from '..';
-import { jest, describe, it, expect } from '@jest/globals';
+import { vi, describe, it, expect } from 'vitest';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import { printSchema } from 'graphql/index';
 import { computeCoreSchemaHash } from '../utils/computeCoreSchemaHash';
@@ -66,8 +66,8 @@ describe('ApolloServer documentStore', () => {
       maxSize: 2000,
     });
 
-    const getSpy = jest.spyOn(documentStore, 'get');
-    const setSpy = jest.spyOn(documentStore, 'set');
+    const getSpy = vi.spyOn(documentStore, 'get');
+    const setSpy = vi.spyOn(documentStore, 'set');
 
     const server = new ApolloServer({
       typeDefs,

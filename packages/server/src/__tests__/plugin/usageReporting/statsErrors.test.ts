@@ -10,10 +10,9 @@ import {
   Report,
 } from '@apollo/usage-reporting-protobuf';
 import type { Logger } from '@apollo/utils.logger';
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import gql from 'graphql-tag';
 import nock from 'nock';
-import { gunzipSync } from 'zlib';
 import { ApolloServer } from '../../../ApolloServer';
 import type { BaseContext } from '../../../externalTypes';
 import { ApolloServerPluginUsageReportingDisabled } from '../../../plugin/disabled';
@@ -66,18 +65,17 @@ describe('Error stats + `fieldLevelInstrumentation` (or non-ftv1 subgraphs)', ()
     await startServer(gatewayServer);
 
     // Capture the report and assert on it in test context below: an `expect`
-    // that throws inside nock's body matcher is swallowed as "no match" rather
-    // than failing the test.
-    let resolveReportBody: (body: string) => void;
-    const reportBody = new Promise<string>((resolve) => {
+    // that throws inside nock's reply callback would not fail the test.
+    let resolveReportBody: (body: Buffer) => void;
+    const reportBody = new Promise<Buffer>((resolve) => {
       resolveReportBody = resolve;
     });
     nock(mockReportingEndpoint)
-      .post('/api/ingress/traces', (body) => {
-        resolveReportBody(body);
-        return true;
-      })
-      .reply(200);
+      .post('/api/ingress/traces')
+      .reply(200, async (request: Request) => {
+        resolveReportBody(Buffer.from(await request.arrayBuffer()));
+        return '';
+      });
 
     await gatewayServer.executeHTTPGraphQLRequest({
       httpGraphQLRequest: {
@@ -117,8 +115,8 @@ describe('Error stats + `fieldLevelInstrumentation` (or non-ftv1 subgraphs)', ()
 
     // Stopping the server flushes the usage report.
     await gatewayServer.stop();
-    const gzipReportBuffer = Buffer.from(await reportBody, 'hex');
-    const report = Report.decode(gunzipSync(gzipReportBuffer));
+    // nock decodes the gzip content-encoding before handing us the body.
+    const report = Report.decode(await reportBody);
     const statsKey = Object.keys(report.tracesPerQuery)[0];
     const { queryLatencyStats, perTypeStat } = (
       report.tracesPerQuery[statsKey]
@@ -237,18 +235,17 @@ describe('Error stats + `fieldLevelInstrumentation` (or non-ftv1 subgraphs)', ()
     await startServer(gatewayServer);
 
     // Capture the report and assert on it in test context below: an `expect`
-    // that throws inside nock's body matcher is swallowed as "no match" rather
-    // than failing the test.
-    let resolveReportBody: (body: string) => void;
-    const reportBody = new Promise<string>((resolve) => {
+    // that throws inside nock's reply callback would not fail the test.
+    let resolveReportBody: (body: Buffer) => void;
+    const reportBody = new Promise<Buffer>((resolve) => {
       resolveReportBody = resolve;
     });
     nock(mockReportingEndpoint)
-      .post('/api/ingress/traces', (body) => {
-        resolveReportBody(body);
-        return true;
-      })
-      .reply(200);
+      .post('/api/ingress/traces')
+      .reply(200, async (request: Request) => {
+        resolveReportBody(Buffer.from(await request.arrayBuffer()));
+        return '';
+      });
 
     await gatewayServer.executeHTTPGraphQLRequest({
       httpGraphQLRequest: {
@@ -288,8 +285,8 @@ describe('Error stats + `fieldLevelInstrumentation` (or non-ftv1 subgraphs)', ()
 
     // Stopping the server flushes the usage report.
     await gatewayServer.stop();
-    const gzipReportBuffer = Buffer.from(await reportBody, 'hex');
-    const report = Report.decode(gunzipSync(gzipReportBuffer));
+    // nock decodes the gzip content-encoding before handing us the body.
+    const report = Report.decode(await reportBody);
     const statsKey = Object.keys(report.tracesPerQuery)[0];
     const { queryLatencyStats, perTypeStat } = (
       report.tracesPerQuery[statsKey]

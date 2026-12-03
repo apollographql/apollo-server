@@ -12,8 +12,6 @@ import {
 import { pluginsEnabledForSchemaResolvers } from '../../../utils/schemaInstrumentation';
 import nock from 'nock';
 import sumBy from 'lodash.sumby';
-import { mockRandom, resetMockRandom } from 'jest-mock-random';
-import { gunzipSync } from 'zlib';
 import {
   ApolloServer,
   type GraphQLRequestContextDidResolveOperation,
@@ -28,7 +26,7 @@ import {
   ApolloServerPluginCacheControlDisabled,
   ApolloServerPluginUsageReportingDisabled,
 } from '../../../plugin/disabled';
-import { describe, it, expect, afterEach, beforeEach } from '@jest/globals';
+import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
 
 const quietLogger = loglevel.getLogger('quiet');
@@ -84,8 +82,8 @@ describe('end-to-end', () => {
       }
       `;
 
-    let reportResolver: (report: string) => void;
-    const reportPromise = new Promise<string>((resolve) => {
+    let reportResolver: (report: Buffer) => void;
+    const reportPromise = new Promise<Buffer>((resolve) => {
       reportResolver = resolve;
     });
 
@@ -93,8 +91,8 @@ describe('end-to-end', () => {
 
     nockScope
       .post('/api/ingress/traces')
-      .reply(200, (_: any, requestBody: string) => {
-        reportResolver(requestBody);
+      .reply(200, async (request: Request) => {
+        reportResolver(Buffer.from(await request.arrayBuffer()));
         return 'ok';
       });
 
@@ -152,10 +150,8 @@ describe('end-to-end', () => {
     // operationCount it's helpful.
     await server.stop();
 
-    const report = await reportPromise.then((reportBody: string) => {
-      // nock returns binary bodies as hex strings
-      const gzipReportBuffer = Buffer.from(reportBody, 'hex');
-      const reportBuffer = gunzipSync(gzipReportBuffer);
+    const report = await reportPromise.then((reportBuffer: Buffer) => {
+      // nock decodes the gzip content-encoding before handing us the body.
       return Report.decode(reportBuffer);
     });
 
@@ -381,14 +377,12 @@ describe('end-to-end', () => {
     });
 
     describe('passing a number', () => {
-      afterEach(() => resetMockRandom());
-
       const fieldLevelInstrumentation = 0.015;
       it('RNG returns a small number', async () => {
-        mockRandom(fieldLevelInstrumentation * 0.99);
         const { report, metrics } = await runTest({
           pluginOptions: {
             fieldLevelInstrumentation,
+            __random: () => fieldLevelInstrumentation * 0.99,
             // Want to see this in stats so we can see the scaling.
             experimental_sendOperationAsTrace: () => false,
           },
@@ -423,10 +417,10 @@ describe('end-to-end', () => {
         ).toStrictEqual([Math.floor(1 / fieldLevelInstrumentation)]);
       });
       it('RNG returns a large number', async () => {
-        mockRandom(fieldLevelInstrumentation * 1.01);
         const { report, metrics } = await runTest({
           pluginOptions: {
             fieldLevelInstrumentation,
+            __random: () => fieldLevelInstrumentation * 1.01,
           },
           schemaShouldBeInstrumented: false,
         });

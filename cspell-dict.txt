@@ -218,6 +218,7 @@ usagereporting
 USERCONFIG
 uuidv
 vendia
+Vitest
 Wallclock
 websockets
 whatwg
