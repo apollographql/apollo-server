@@ -17,7 +17,7 @@ describe('end-to-end', () => {
         ],
       }).start(),
     ).rejects.toThrowErrorMatchingInlineSnapshot(
-      `"The schema provided to overrideReportedSchema failed to parse or validate: Syntax Error: Expected Name, found <EOF>."`,
+      `[Error: The schema provided to overrideReportedSchema failed to parse or validate: Syntax Error: Expected Name, found <EOF>.]`,
     );
   });
 
@@ -34,7 +34,7 @@ describe('end-to-end', () => {
         ],
       }).start(),
     ).rejects.toThrowErrorMatchingInlineSnapshot(
-      `"The schema provided to overrideReportedSchema failed to parse or validate: Type Query must define one or more fields."`,
+      `[Error: The schema provided to overrideReportedSchema failed to parse or validate: Type Query must define one or more fields.]`,
     );
   });
 });

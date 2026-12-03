@@ -98,7 +98,7 @@ describe('ApolloServer construction', () => {
         schema: {} as GraphQLSchema,
       });
     }).toThrowErrorMatchingInlineSnapshot(
-      `"Expected {} to be a GraphQL schema."`,
+      `[Error: Expected {} to be a GraphQL schema.]`,
     );
   });
 
@@ -238,7 +238,7 @@ describe('ApolloServer construction', () => {
       await expect(
         server.executeHTTPGraphQLRequest(request),
       ).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"A custom synchronous error"`,
+        `[Error: A custom synchronous error]`,
       );
 
       await server.stop();
@@ -282,7 +282,7 @@ describe('ApolloServer construction', () => {
         },
       });
     }).toThrowErrorMatchingInlineSnapshot(
-      `"The API key provided to Apollo Server contains characters which are invalid as HTTP header values. The following characters found in the key are invalid: ▒, ▒. Valid header values may only contain ASCII visible characters. If you think there is an issue with your key, please contact Apollo support."`,
+      `[Error: The API key provided to Apollo Server contains characters which are invalid as HTTP header values. The following characters found in the key are invalid: ▒, ▒. Valid header values may only contain ASCII visible characters. If you think there is an issue with your key, please contact Apollo support.]`,
     );
   });
 
@@ -815,7 +815,7 @@ describe('ApolloServer addPlugin', () => {
     expect(() =>
       server.addPlugin(failToStartPlugin),
     ).toThrowErrorMatchingInlineSnapshot(
-      `"Can't add plugins after the server has started"`,
+      `[Error: Can't add plugins after the server has started]`,
     );
     await server.stop();
   });

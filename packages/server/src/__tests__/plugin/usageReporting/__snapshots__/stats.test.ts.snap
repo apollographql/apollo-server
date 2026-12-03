@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`Check query latency stats when adding a forbidden trace 1`] = `
+exports[`Check query latency stats when > adding a forbidden trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -336,7 +336,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding a fully cached trace 1`] = `
+exports[`Check query latency stats when > adding a fully cached trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -672,7 +672,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding a persisted hit trace 1`] = `
+exports[`Check query latency stats when > adding a persisted hit trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -1008,7 +1008,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding a persisted miss trace 1`] = `
+exports[`Check query latency stats when > adding a persisted miss trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -1344,7 +1344,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding a private cached trace 1`] = `
+exports[`Check query latency stats when > adding a private cached trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -1680,7 +1680,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding a public cached trace 1`] = `
+exports[`Check query latency stats when > adding a public cached trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -2016,7 +2016,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding a registered trace 1`] = `
+exports[`Check query latency stats when > adding a registered trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -2352,7 +2352,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding a single trace 1`] = `
+exports[`Check query latency stats when > adding a single trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -2688,7 +2688,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when adding an errored trace  1`] = `
+exports[`Check query latency stats when > adding an errored trace  1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -3030,7 +3030,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when merging errored traces 1`] = `
+exports[`Check query latency stats when > merging errored traces 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -3389,7 +3389,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check query latency stats when merging non-errored traces 1`] = `
+exports[`Check query latency stats when > merging non-errored traces 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -3725,7 +3725,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check type stats add multiple errored traces trace 1`] = `
+exports[`Check type stats > add multiple errored traces trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -4337,7 +4337,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check type stats add multiple federated trace 1`] = `
+exports[`Check type stats > add multiple federated trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -4937,7 +4937,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check type stats add multiple non-federated trace 1`] = `
+exports[`Check type stats > add multiple non-federated trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
@@ -5537,7 +5537,7 @@ OurContextualizedStats {
 }
 `;
 
-exports[`Check type stats add single non-federated trace 1`] = `
+exports[`Check type stats > add single non-federated trace 1`] = `
 OurContextualizedStats {
   "context": {
     "clientVersion": "version",
