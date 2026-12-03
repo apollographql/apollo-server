@@ -5,7 +5,7 @@
   "compilerOptions": {
     "outDir": "generated/tsc",
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "target": "ES2015",
     "esModuleInterop": true,
     "strict": true,

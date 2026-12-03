@@ -3,7 +3,7 @@
     "composite": true,
     "target": "es2024",
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "esModuleInterop": true,
     "sourceMap": true,
     "declaration": true,
@@ -19,6 +19,5 @@
     "forceConsistentCasingInFileNames": true,
     "lib": ["es2024", "esnext.disposable"],
     "types": ["node"],
-    "baseUrl": ".",
   }
 }

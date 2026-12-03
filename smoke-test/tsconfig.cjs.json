@@ -5,7 +5,7 @@
   "compilerOptions": {
     "outDir": "generated/tsc",
     "module": "commonjs",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "target": "ES2015",
     "esModuleInterop": true,
     "strict": true,
