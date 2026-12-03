@@ -5,11 +5,12 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     // Keep resolving packages through their main/types fields rather than
-    // their exports maps, as the (deprecated) node resolution did. graphql
-    // ships separate .d.ts and .d.mts declarations and exports-aware
-    // resolution hands ESM-mode files the .d.mts copy and CommonJS
-    // dependencies' declarations (such as @apollo/gateway's) the .d.ts copy,
-    // so one program sees two unrelated GraphQLSchema types.
+    // their exports maps, as the (deprecated) node resolution did. ts-jest
+    // compiles test files with module: commonjs, and under exports-aware
+    // resolution those CommonJS-mode files get graphql's .d.ts entry point
+    // while the ESM declarations of our own packages get its .d.mts entry
+    // point, so one program sees two unrelated GraphQLSchema types. This can
+    // go once tests no longer run through ts-jest.
     "resolvePackageJsonExports": false,
     "esModuleInterop": true,
     "sourceMap": true,
