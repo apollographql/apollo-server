@@ -69,7 +69,6 @@
     "graphql-subscriptions": "3.1.0",
     "graphql-tag": "2.12.7",
     "iconv-lite": "0.7.3",
-    "jest-serializer-html": "7.1.0",
     "lodash.sumby": "4.6.0",
     "nock": "15.0.7",
     "prettier": "3.10.1",

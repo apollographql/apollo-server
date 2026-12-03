@@ -2,10 +2,8 @@ import { DEFAULT_EMBEDDED_SANDBOX_VERSION } from '../../../plugin/landingPage/de
 import { getEmbeddedSandboxHTML } from '../../../plugin/landingPage/default/getEmbeddedHTML';
 import type { ApolloServerPluginEmbeddedLandingPageLocalDefaultOptions } from '../../../plugin/landingPage/default/types';
 import { describe, it, expect } from 'vitest';
-import htmlSerializer from 'jest-serializer-html';
 
 const cdnVersion = DEFAULT_EMBEDDED_SANDBOX_VERSION;
-expect.addSnapshotSerializer(htmlSerializer);
 const apolloServerVersion = '@apollo/server@4.0.0';
 
 describe('Landing Page Config HTML', () => {
@@ -26,15 +24,12 @@ describe('Landing Page Config HTML', () => {
     expect(
       getEmbeddedSandboxHTML(cdnVersion, config, apolloServerVersion, 'nonce'),
     ).toMatchInlineSnapshot(`
+      "
       <div class="fallback">
-        <h1>
-          Welcome to Apollo Server
-        </h1>
-        <p>
-          Apollo Sandbox cannot be loaded; it appears that you might be offline.
-        </p>
+        <h1>Welcome to Apollo Server</h1>
+        <p>Apollo Sandbox cannot be loaded; it appears that you might be offline.</p>
       </div>
-      <style nonce="nonce">
+      <style nonce=nonce>
         iframe {
           background-color: white;
           height: 100%;
@@ -48,12 +43,8 @@ describe('Landing Page Config HTML', () => {
           top: 0;
         }
       </style>
-      <div id="embeddableSandbox">
-      </div>
-      <script nonce="nonce"
-              src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"
-      >
-      </script>
+      <div id="embeddableSandbox"></div>
+      <script nonce="nonce" src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"></script>
       <script nonce="nonce">
         var initialEndpoint = window.location.href;
         var embeddedSandboxConfig = {"target":"#embeddableSandbox","initialState":{"document":"query Test { id }","variables":{"option":{"a":"val","b":1,"c":true}},"headers":{"authorization":"true"},"includeCookies":true},"hideCookieToggle":false,"endpointIsEditable":false,"runtime":"@apollo/server@4.0.0","runTelemetry":true,"allowDynamicStyles":false};
@@ -64,6 +55,7 @@ describe('Landing Page Config HTML', () => {
           }
         );
       </script>
+      "
     `);
   });
 
@@ -76,15 +68,12 @@ describe('Landing Page Config HTML', () => {
     expect(
       getEmbeddedSandboxHTML(cdnVersion, config, apolloServerVersion, 'nonce'),
     ).toMatchInlineSnapshot(`
+      "
       <div class="fallback">
-        <h1>
-          Welcome to Apollo Server
-        </h1>
-        <p>
-          Apollo Sandbox cannot be loaded; it appears that you might be offline.
-        </p>
+        <h1>Welcome to Apollo Server</h1>
+        <p>Apollo Sandbox cannot be loaded; it appears that you might be offline.</p>
       </div>
-      <style nonce="nonce">
+      <style nonce=nonce>
         iframe {
           background-color: white;
           height: 100%;
@@ -98,12 +87,8 @@ describe('Landing Page Config HTML', () => {
           top: 0;
         }
       </style>
-      <div id="embeddableSandbox">
-      </div>
-      <script nonce="nonce"
-              src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"
-      >
-      </script>
+      <div id="embeddableSandbox"></div>
+      <script nonce="nonce" src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"></script>
       <script nonce="nonce">
         var initialEndpoint = window.location.href;
         var embeddedSandboxConfig = {"target":"#embeddableSandbox","initialState":{"headers":{"authorization":"true"},"includeCookies":true},"hideCookieToggle":false,"endpointIsEditable":false,"runtime":"@apollo/server@4.0.0","runTelemetry":true,"allowDynamicStyles":false};
@@ -114,6 +99,7 @@ describe('Landing Page Config HTML', () => {
           }
         );
       </script>
+      "
     `);
   });
 
@@ -124,15 +110,12 @@ describe('Landing Page Config HTML', () => {
     expect(
       getEmbeddedSandboxHTML(cdnVersion, config, apolloServerVersion, 'nonce'),
     ).toMatchInlineSnapshot(`
+      "
       <div class="fallback">
-        <h1>
-          Welcome to Apollo Server
-        </h1>
-        <p>
-          Apollo Sandbox cannot be loaded; it appears that you might be offline.
-        </p>
+        <h1>Welcome to Apollo Server</h1>
+        <p>Apollo Sandbox cannot be loaded; it appears that you might be offline.</p>
       </div>
-      <style nonce="nonce">
+      <style nonce=nonce>
         iframe {
           background-color: white;
           height: 100%;
@@ -146,12 +129,8 @@ describe('Landing Page Config HTML', () => {
           top: 0;
         }
       </style>
-      <div id="embeddableSandbox">
-      </div>
-      <script nonce="nonce"
-              src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"
-      >
-      </script>
+      <div id="embeddableSandbox"></div>
+      <script nonce="nonce" src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"></script>
       <script nonce="nonce">
         var initialEndpoint = window.location.href;
         var embeddedSandboxConfig = {"target":"#embeddableSandbox","initialState":{},"hideCookieToggle":false,"endpointIsEditable":false,"runtime":"@apollo/server@4.0.0","runTelemetry":true,"allowDynamicStyles":false};
@@ -162,6 +141,7 @@ describe('Landing Page Config HTML', () => {
           }
         );
       </script>
+      "
     `);
   });
 
@@ -174,15 +154,12 @@ describe('Landing Page Config HTML', () => {
     expect(
       getEmbeddedSandboxHTML(cdnVersion, config, apolloServerVersion, 'nonce'),
     ).toMatchInlineSnapshot(`
+      "
       <div class="fallback">
-        <h1>
-          Welcome to Apollo Server
-        </h1>
-        <p>
-          Apollo Sandbox cannot be loaded; it appears that you might be offline.
-        </p>
+        <h1>Welcome to Apollo Server</h1>
+        <p>Apollo Sandbox cannot be loaded; it appears that you might be offline.</p>
       </div>
-      <style nonce="nonce">
+      <style nonce=nonce>
         iframe {
           background-color: white;
           height: 100%;
@@ -196,12 +173,8 @@ describe('Landing Page Config HTML', () => {
           top: 0;
         }
       </style>
-      <div id="embeddableSandbox">
-      </div>
-      <script nonce="nonce"
-              src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"
-      >
-      </script>
+      <div id="embeddableSandbox"></div>
+      <script nonce="nonce" src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"></script>
       <script nonce="nonce">
         var initialEndpoint = window.location.href;
         var embeddedSandboxConfig = {"target":"#embeddableSandbox","initialState":{"collectionId":"12345","operationId":"abcdef"},"hideCookieToggle":false,"endpointIsEditable":false,"runtime":"@apollo/server@4.0.0","runTelemetry":true,"allowDynamicStyles":false};
@@ -212,6 +185,7 @@ describe('Landing Page Config HTML', () => {
           }
         );
       </script>
+      "
     `);
   });
 
@@ -229,15 +203,12 @@ describe('Landing Page Config HTML', () => {
     expect(
       getEmbeddedSandboxHTML(cdnVersion, config, apolloServerVersion, 'nonce'),
     ).toMatchInlineSnapshot(`
+      "
       <div class="fallback">
-        <h1>
-          Welcome to Apollo Server
-        </h1>
-        <p>
-          Apollo Sandbox cannot be loaded; it appears that you might be offline.
-        </p>
+        <h1>Welcome to Apollo Server</h1>
+        <p>Apollo Sandbox cannot be loaded; it appears that you might be offline.</p>
       </div>
-      <style nonce="nonce">
+      <style nonce=nonce>
         iframe {
           background-color: white;
           height: 100%;
@@ -251,12 +222,8 @@ describe('Landing Page Config HTML', () => {
           top: 0;
         }
       </style>
-      <div id="embeddableSandbox">
-      </div>
-      <script nonce="nonce"
-              src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"
-      >
-      </script>
+      <div id="embeddableSandbox"></div>
+      <script nonce="nonce" src="https://embeddable-sandbox.cdn.apollographql.com/v2/embeddable-sandbox.umd.production.min.js?runtime=%40apollo%2Fserver%404.0.0"></script>
       <script nonce="nonce">
         var initialEndpoint = window.location.href;
         var embeddedSandboxConfig = {"target":"#embeddableSandbox","initialState":{"includeCookies":false,"pollForSchemaUpdates":false,"sharedHeaders":{"SharedHeaderKey":"SharedHeaderValue"}},"hideCookieToggle":false,"endpointIsEditable":true,"runtime":"@apollo/server@4.0.0","runTelemetry":true,"allowDynamicStyles":false};
@@ -267,6 +234,7 @@ describe('Landing Page Config HTML', () => {
           }
         );
       </script>
+      "
     `);
   });
 });
