@@ -4,7 +4,7 @@ import type {
   SchemaReport,
   SchemaReportMutationVariables,
   SchemaReportMutation,
-} from './generated/operations';
+} from './generated/operations.js';
 
 type ReportSchemaResponse = Extract<
   NonNullable<SchemaReportMutation['reportSchema']>,

@@ -3,6 +3,6 @@
   "include": ["**/*"],
   "references": [
     { "path": "../../" },
-    { "path": "../../../integration-testsuite/tsconfig.cjs.json" }
+    { "path": "../../../integration-testsuite" }
   ]
 }

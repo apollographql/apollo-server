@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { encode } from 'iconv-lite';
-import { ApolloServer } from '../..';
-import { startStandaloneServer } from '../../standalone';
+import { ApolloServer } from '../../index.js';
+import { startStandaloneServer } from '../../standalone/index.js';
 
 describe('Typings: TContext inference', () => {
   it('correctly infers BaseContext when no `context` function is provided', async () => {

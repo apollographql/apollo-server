@@ -1,4 +1,4 @@
-import { schemaIsSubgraph } from '../../plugin/schemaIsSubgraph';
+import { schemaIsSubgraph } from '../../plugin/schemaIsSubgraph.js';
 import { describe, it, expect } from 'vitest';
 
 import {

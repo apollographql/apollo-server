@@ -1,7 +1,7 @@
 import { addMocksToSchema } from '@graphql-tools/mock';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import loglevel from 'loglevel';
-import { makeHTTPRequestHeaders } from '../../../plugin/usageReporting/plugin';
+import { makeHTTPRequestHeaders } from '../../../plugin/usageReporting/plugin.js';
 import {
   Trace,
   Report,
@@ -9,7 +9,7 @@ import {
   type ITracesAndStats,
   type ContextualizedStats,
 } from '@apollo/usage-reporting-protobuf';
-import { pluginsEnabledForSchemaResolvers } from '../../../utils/schemaInstrumentation';
+import { pluginsEnabledForSchemaResolvers } from '../../../utils/schemaInstrumentation.js';
 import nock from 'nock';
 import sumBy from 'lodash.sumby';
 import {
@@ -17,17 +17,17 @@ import {
   type GraphQLRequestContextDidResolveOperation,
   type GraphQLRequestMetrics,
   HeaderMap,
-} from '../../..';
+} from '../../../index.js';
 import {
   type ApolloServerPluginUsageReportingOptions,
   ApolloServerPluginUsageReporting,
-} from '../../../plugin/usageReporting';
+} from '../../../plugin/usageReporting/index.js';
 import {
   ApolloServerPluginCacheControlDisabled,
   ApolloServerPluginUsageReportingDisabled,
-} from '../../../plugin/disabled';
+} from '../../../plugin/disabled/index.js';
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
+import { nockAfterEach, nockBeforeEach } from '../../nockAssertions.js';
 
 const quietLogger = loglevel.getLogger('quiet');
 quietLogger.setLevel(loglevel.levels.WARN);

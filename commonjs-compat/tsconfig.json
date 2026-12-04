@@ -1,0 +1,17 @@
+{
+  // The CommonJS builds of the ESM-only packages, compiled only by check.sh and
+  // never published. Each extends the package's own (ESM) tsconfig.json and
+  // writes to the package's dist/cjs; tsc has one outDir per project, and the
+  // output has to live inside each package so that Node resolves the package's
+  // own dependencies when check.sh require()s it.
+  "compilerOptions": {
+    "composite": true
+  },
+  "files": [],
+  "include": [],
+  "references": [
+    { "path": "./tsconfig.server.json" },
+    { "path": "./tsconfig.plugin-response-cache.json" },
+    { "path": "./tsconfig.integration-testsuite.json" },
+  ]
+}

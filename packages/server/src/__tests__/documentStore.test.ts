@@ -1,12 +1,12 @@
 import assert from 'assert';
 import type { DocumentNode } from 'graphql';
-import gql from 'graphql-tag';
+import { gql } from 'graphql-tag';
 import { InMemoryLRUCache } from '@apollo/utils.keyvaluecache';
-import { ApolloServer } from '..';
+import { ApolloServer } from '../index.js';
 import { vi, describe, it, expect } from 'vitest';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import { printSchema } from 'graphql/index';
-import { computeCoreSchemaHash } from '../utils/computeCoreSchemaHash';
+import { computeCoreSchemaHash } from '../utils/computeCoreSchemaHash.js';
 
 const typeDefs = gql`
   type Query {

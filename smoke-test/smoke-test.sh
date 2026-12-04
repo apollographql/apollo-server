@@ -37,9 +37,12 @@ popd
 # `@jest/globals` and once from the globals that `@types/jest` declares. This
 # checks that both sets of Jest types satisfy `IntegrationTestRunner` and that
 # the suite passes against `startStandaloneServer` under Jest's module system.
+# Jest's own module loader cannot `require()` an ES module, so (as the migration
+# guide tells Jest users) it runs with `--experimental-vm-modules`, which lets
+# Jest 30.5+ on Node 24.9+ require() the ESM-only packages.
 pushd jest
   npx tsc --build .
-  npx jest --config jest.config.cjs
+  NODE_OPTIONS=--experimental-vm-modules npx jest --config jest.config.cjs
 popd
 
 # Run the integration test suite under Node's built-in test runner, via the
@@ -50,10 +53,12 @@ pushd node-test
 popd
 
 # Ensure basic TypeScript builds work.
-npx tsc --build tsconfig.{esm,cjs,cjs-nodenext,cjs-node16}.json
-node generated/tsc/smoke-test.cjs
+# (No cjs-node16 variant: TypeScript's `module: node16` cannot import an ESM-only
+# package; `nodenext` can, from TypeScript 5.8. And no `moduleResolution: node`
+# variant: that resolution ignores package exports, so it cannot find the
+# `@apollo/server/standalone` entry point.)
+npx tsc --build tsconfig.{esm,cjs-nodenext}.json
 node generated/tsc/variants/nodenext/smoke-test.cjs
-node generated/tsc/variants/node16/smoke-test.cjs
 node generated/tsc/smoke-test.mjs
 
 # Ensure that we at least type-check against a couple of versions of Apollo

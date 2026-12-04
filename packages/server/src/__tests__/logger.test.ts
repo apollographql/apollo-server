@@ -1,7 +1,7 @@
-import { ApolloServer } from '..';
-import gql from 'graphql-tag';
+import { ApolloServer } from '../index.js';
+import { gql } from 'graphql-tag';
 import loglevel from 'loglevel';
-import { mockLogger } from './mockLogger';
+import { mockLogger } from './mockLogger.js';
 import { vi, describe, it, expect } from 'vitest';
 
 const KNOWN_DEBUG_MESSAGE = 'The server is starting.';

@@ -7,7 +7,7 @@ import type {
   ApolloServer,
   ApolloServerInternals,
   SchemaDerivedData,
-} from './ApolloServer';
+} from './ApolloServer.js';
 import { newHTTPGraphQLHead, runHttpQuery } from './runHttpQuery.js';
 import { BadRequestError } from './internalErrorClasses.js';
 

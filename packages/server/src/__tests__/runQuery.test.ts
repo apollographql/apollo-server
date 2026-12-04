@@ -22,10 +22,10 @@ import {
   type GraphQLRequestListenerParsingDidEnd,
   type GraphQLRequestListenerValidationDidEnd,
   HeaderMap,
-} from '..';
-import { mockLogger } from './mockLogger';
+} from '../index.js';
+import { mockLogger } from './mockLogger.js';
 import { vi, describe, it, expect } from 'vitest';
-import { singleResult } from './ApolloServer.test';
+import { singleResult } from './ApolloServer.test.js';
 
 async function runQuery(
   config: ApolloServerOptions<BaseContext>,

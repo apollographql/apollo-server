@@ -1,4 +1,4 @@
-import plugin from '../ApolloServerPluginResponseCache';
+import plugin from '../ApolloServerPluginResponseCache.js';
 import { describe, it, expect } from 'vitest';
 
 describe('Response cache plugin', () => {

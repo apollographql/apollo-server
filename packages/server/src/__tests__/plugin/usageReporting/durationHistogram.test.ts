@@ -1,4 +1,4 @@
-import { DurationHistogram } from '../../../plugin/usageReporting/durationHistogram';
+import { DurationHistogram } from '../../../plugin/usageReporting/durationHistogram.js';
 import { describe, it, expect } from 'vitest';
 
 describe('Duration histogram tests', () => {

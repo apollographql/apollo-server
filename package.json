@@ -16,6 +16,7 @@
     "test:smoke": "npm run test:smoke:prepare && npm run test:smoke:run",
     "test:smoke:prepare": "smoke-test/prepare.sh",
     "test:smoke:run": "smoke-test/smoke-test.sh",
+    "check:commonjs": "commonjs-compat/check.sh",
     "test:ci": "npm run coverage -- --maxWorkers=2 --reporter=default --reporter=junit --outputFile.junit=junit.xml",
     "coverage": "npm test -- --coverage",
     "codegen": "graphql-codegen",
@@ -74,7 +75,7 @@
     "prettier": "3.10.1",
     "rollup": "4.69.3",
     "supertest": "7.3.2",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "undici": "8.14.0",
     "vitest": "5.1.2"

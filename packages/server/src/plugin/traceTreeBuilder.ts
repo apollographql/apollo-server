@@ -6,7 +6,7 @@ import {
   type ResponsePath,
 } from 'graphql';
 import { Trace, google } from '@apollo/usage-reporting-protobuf';
-import type { SendErrorsOptions } from './usageReporting';
+import type { SendErrorsOptions } from './usageReporting/index.js';
 import { UnreachableCaseError } from '../utils/UnreachableCaseError.js';
 
 function internalError(message: string) {

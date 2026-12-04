@@ -5,8 +5,8 @@
   "compilerOptions": {
     "noEmit": true,
     "outDir": "generated/tsc",
-    "module": "esnext",
-    "moduleResolution": "node",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "target": "ES2015",
     "esModuleInterop": true,
     "strict": true,

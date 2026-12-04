@@ -128,6 +128,7 @@ myvariant
 namespacing
 nanos
 nodenext
+npmignore
 npmrc
 nsolid
 Nuxt

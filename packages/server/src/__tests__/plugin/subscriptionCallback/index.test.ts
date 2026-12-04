@@ -20,7 +20,7 @@ import {
 import assert from 'assert';
 import { PubSub } from 'graphql-subscriptions';
 import nock from 'nock';
-import { nockAfterEach, nockBeforeEach } from '../../nockAssertions';
+import { nockAfterEach, nockBeforeEach } from '../../nockAssertions.js';
 
 describe('SubscriptionCallbackPlugin', () => {
   let logger: Logger & { orderOfOperations: string[] };

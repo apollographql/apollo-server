@@ -40,6 +40,17 @@ export default tseslint.config(
           fixStyle: 'inline-type-imports',
         },
       ],
+      // Our ESM builds require local imports to be written as full paths with
+      // extensions, and TypeScript's nodenext resolution (which our tsconfigs
+      // use) requires the same of type-only imports, both in our source and
+      // in the declaration files we publish. Vitest would let tests get away
+      // without extensions, but the tests are type-checked with the same
+      // resolution, so the rule applies to them too.
+      'import-x/extensions': [
+        'error',
+        'ignorePackages',
+        { checkTypeImports: true },
+      ],
     },
   },
   // Rules that do not apply to test code.
@@ -47,10 +58,6 @@ export default tseslint.config(
     files: ['**/*.ts'],
     ignores: ['**/__tests__/**/*.ts'],
     rules: {
-      // Enable import-x/extensions on all TS files because our ESM builds require
-      // you to specify local imports as full paths with extensions. We don't
-      // need this on tests because Vitest doesn't require it.
-      'import-x/extensions': ['error', 'ignorePackages'],
       // Disallow importing a node module without it being specified in
       // package.json. We don't enable this for tests because we regularly
       // import packages from the top-level package.json in our tests, and

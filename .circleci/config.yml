@@ -64,6 +64,14 @@ jobs:
       - setup-node
       - run: npm run test:smoke
 
+  CommonJS compatibility:
+    docker:
+      - image: cimg/base:stable
+    steps:
+      - setup-node:
+          node-version: '22'
+      - run: npm run check:commonjs
+
   Prettier:
     docker:
     - image: cimg/base:stable
@@ -140,6 +148,7 @@ workflows:
                 - "24"
                 - "26"
       - "Check for FIXM\x45"
+      - CommonJS compatibility
       - Prettier
       - ESLint
       - Spell check

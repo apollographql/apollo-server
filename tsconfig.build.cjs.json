@@ -1,4 +1,7 @@
 {
+  // The CommonJS builds that are still published. The ESM-only packages'
+  // CommonJS builds exist only for the compatibility check; see
+  // commonjs-compat/check.sh.
   "compilerOptions": {
     "composite": true
   },
@@ -7,8 +10,5 @@
   "references": [
     { "path": "./packages/cache-control-types/tsconfig.cjs.json" },
     { "path": "./packages/gateway-interface/tsconfig.cjs.json" },
-    { "path": "./packages/integration-testsuite/tsconfig.cjs.json" },
-    { "path": "./packages/plugin-response-cache/tsconfig.cjs.json" },
-    { "path": "./packages/server/tsconfig.cjs.json" },
   ]
 }

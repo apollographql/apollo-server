@@ -1,4 +1,4 @@
-import { ApolloServer, HeaderMap } from '..';
+import { ApolloServer, HeaderMap } from '../index.js';
 import { describe, it, expect } from 'vitest';
 import assert from 'assert';
 import { buildSchema, printSchema } from 'graphql';
