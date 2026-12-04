@@ -136,8 +136,22 @@ jobs:
         # ! means this fails if git grep succeeds, ie if there are any matches
         command: "! git grep FIXM\x45"
 
+# changesets/action (release-pr.yml) pushes the "Version Packages" branch through
+# the GitHub API: it commits to a temporary changesets-ghcommit-temp/<branch>
+# branch, moves the real branch to that commit and deletes the temporary one.
+# Building the temporary branch would run every job a second time on the same
+# commit, and the two runs report under the same GitHub status contexts, so a
+# failure on the temporary branch (where the Changesets job cannot be skipped by
+# name) would overwrite a pass. Skip it entirely.
+.skip-changesets-temp-branch: &skip-changesets-temp-branch
+  unless:
+    matches:
+      pattern: "^changesets-ghcommit-temp/.+$"
+      value: << pipeline.git.branch >>
+
 workflows:
   Build:
+    <<: *skip-changesets-temp-branch
     jobs:
       - NodeJS:
           name: NodeJS << matrix.node-version >>
@@ -156,6 +170,7 @@ workflows:
       - Smoke test built package
       - Changesets
   security-scans:
+    <<: *skip-changesets-temp-branch
     jobs:
       - secops/gitleaks:
           context:
