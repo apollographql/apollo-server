@@ -66,10 +66,46 @@ For most servers this changes nothing:
 - CommonJS code (`const { ApolloServer } = require('@apollo/server')`) keeps working on every Node.js version that Apollo Server 6 supports, because Node.js v22.12 and later can `require()` an ES module. There is nothing to change.
 - Most bundlers (esbuild, webpack, Rollup, Vite), Vitest, `node --test`, Deno, Bun, Cloudflare Workers, and most Node.js-based serverless platforms load ESM natively.
 
-We know of two build tools that do need adjustments:
+We know of two build tools that do need adjustments: Jest, and TypeScript with older module settings.
 
-- **Jest.** Jest's CommonJS test runtime cannot load ES modules by itself, so a test that imports (directly or through your own code) from `@apollo/server` fails with "Must use import to load ES Module". On Node.js v24.9 or later, the simplest fix is to run Jest with Node.js's `--experimental-vm-modules` flag ([Jest's ECMAScript Modules page](https://jestjs.io/docs/ecmascript-modules); for example, `NODE_OPTIONS=--experimental-vm-modules npx jest`), which lets Jest v30.5 and later `require()` ES modules. On older Node.js versions, Jest cannot `require()` ES modules at all, so instead configure Jest to transform `@apollo/server` to CommonJS with a transformer that understands ESM syntax (such as `babel-jest` with `@babel/preset-env`), by adding `'/node_modules/(?!@apollo/server)'` to [`transformIgnorePatterns`](https://jestjs.io/docs/configuration#transformignorepatterns-arraystring). Only `@apollo/server` itself needs this: while Apollo Server v6.0.0 is ESM-only, it does not yet depend on any other ESM-only package at runtime. However, we may choose to start depending on ESM-only packages in a future minor release.
-- **TypeScript projects with `module: node16` or `moduleResolution: node`.** `module: node16` predates `require()` of ES modules and rejects imports of ESM-only packages. `moduleResolution: node` (also called `node10`, and the implied default for `module: commonjs` in TypeScript 5) ignores package `exports` maps; Apollo Server 4 and 5 shipped extra `package.json` files inside the package so that entry points such as `@apollo/server/standalone` still resolved under it, and Apollo Server 6 does not. TypeScript 6 deprecates `moduleResolution: node` as well. Use `module: nodenext` (TypeScript 5.8 or later) or `module: node20` (TypeScript 5.9 or later) for Node.js projects, or `moduleResolution: bundler` if you bundle.
+### Jest
+
+Jest's CommonJS test runtime cannot load ES modules by itself, so a test that imports (directly or through your own code) from `@apollo/server` fails with "Must use import to load ES Module". The fix depends on your Node.js and Jest versions.
+
+#### Node.js v24.9 or later, with Jest v30.5 or later
+
+Run Jest with Node.js's `--experimental-vm-modules` flag (see [Jest's ECMAScript Modules page](https://jestjs.io/docs/ecmascript-modules)); for example, `NODE_OPTIONS=--experimental-vm-modules npx jest`. This lets Jest v30.5 and later `require()` ES modules, and it needs no changes to your Jest configuration.
+
+#### Node.js v22, or Jest older than v30.5
+
+Node.js v22 lacks the synchronous ES module evaluation that Jest's `require()` of ES modules relies on, and Jest older than v30.5 cannot `require()` ES modules on any Node.js version. In either case, have Jest transform Apollo Server's packages to CommonJS with `babel-jest` and `@babel/preset-env`, by listing them as an exception in [`transformIgnorePatterns`](https://jestjs.io/docs/configuration#transformignorepatterns-arraystring). Keep whatever transform you already use for your own test files (such as `ts-jest`) alongside it. This route does not need the `--experimental-vm-modules` flag.
+
+```js title="jest.config.js"
+module.exports = {
+  transform: {
+    '\\.js$': ['babel-jest', { presets: [['@babel/preset-env', { targets: { node: 'current' } }]] }],
+  },
+  transformIgnorePatterns: ['/node_modules/(?!@apollo/server)'],
+};
+```
+
+A transform that only rewrites `import` statements is not enough: Apollo Server loads its built-in plugins with dynamic `import()`, which `@babel/preset-env` rewrites as well.
+
+That pattern covers every Apollo Server 6 package, since `@apollo/server-integration-testsuite` and `@apollo/server-plugin-response-cache` share the `@apollo/server` prefix. Nothing else needs it: while Apollo Server v6.0.0 is ESM-only, it does not yet depend on any other ESM-only package at runtime. However, we may choose to start depending on ESM-only packages in a future minor release.
+
+### TypeScript with `module: node16` or `moduleResolution: node`
+
+`module: node16` predates `require()` of ES modules and rejects imports of ESM-only packages.
+
+`moduleResolution: node` (also called `node10`, and the implied default for `module: commonjs` in TypeScript 5) ignores package `exports` maps. Apollo Server 4 and 5 shipped extra `package.json` files inside the package so that entry points such as `@apollo/server/standalone` still resolved under it, and Apollo Server 6 does not. Importing `@apollo/server` itself still resolves under this setting, so the problem appears only at the first import of another entry point, such as `@apollo/server/standalone` or `@apollo/server/plugin/drainHttpServer`:
+
+```
+error TS2307: Cannot find module '@apollo/server/standalone' or its corresponding type declarations.
+```
+
+This is followed by the hint that there are types at a path under `dist/esm` which "could not be resolved under your current 'moduleResolution' setting". TypeScript 6 deprecates `moduleResolution: node` as well.
+
+Use `module: nodenext` (TypeScript 5.8 or later) or `module: node20` (TypeScript 5.9 or later) for Node.js projects, or `moduleResolution: bundler` if you bundle.
 
 ## Testing with Vitest
 
@@ -179,6 +215,6 @@ defineIntegrationTestSuite(jestGlobals, createServer, options);
 
 The package's [README](https://www.npmjs.com/package/@apollo/server-integration-testsuite) shows the equivalent for Vitest (pass the `vitest` module) and for Node.js's built-in `node --test` (pass `new NodeTestRunner()` from the package).
 
-The test suite package is ESM-only like `@apollo/server`, so if you keep using Jest, the Jest adjustments described under [Published as ESM only](#published-as-esm-only) apply to it too.
+The test suite package is ESM-only like `@apollo/server`, so if you keep using Jest, the Jest adjustments described under [Jest](#jest) apply to it too.
 
 The suite also no longer relies on `NODE_ENV` being `test`: every server it starts is given `nodeEnv: 'test'`. See the package's README for the details.
