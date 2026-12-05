@@ -72,7 +72,7 @@
     "iconv-lite": "0.7.3",
     "lodash.sumby": "4.6.0",
     "nock": "15.0.7",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "rollup": "4.69.3",
     "supertest": "7.3.2",
     "typescript": "6.0.3",
