@@ -42,16 +42,41 @@ Any such change will be called out in the changelog for the release that makes i
 
 Apollo Server 6 supports GraphQL.js v17.1.0 and later, as a peer dependency. (Apollo Server 5 supports GraphQL.js v16.11.0 and later.) Apollo Server 6 does not support GraphQL.js v16, so you must upgrade `graphql` and `@apollo/server` together, in a single `npm install`.
 
-Before upgrading, read the [GraphQL.js v16 to v17 upgrade guide](https://www.graphql-js.org/upgrade-guides/v16-v17/) and check your own schema and resolver code for the changes it describes. The ones most likely to affect a server:
+Before upgrading, read the [GraphQL.js v16 to v17 upgrade guide](https://www.graphql-js.org/upgrade-guides/v16-v17/) and check your own schema and resolver code for the changes it describes.
+
+<ExpansionPanel title="The v17 changes most likely to affect a server">
+
+Apollo Server validates your schema when it starts, so the schema rules that v17 adds show up as startup errors. A schema that started fine under v16 fails under v17 if:
+
+- A default value doesn't match its type. For example, `sort: SortOrder = "DESC"` uses a string literal as the default for an enum argument; the valid form is `= DESC`.
+- The same object type is the root type for more than one operation (for example, a `Query` type that also serves as the mutation root type).
+- A field is deprecated while the interface field it implements is not.
+- A `@deprecated` directive passes `reason: null`; the `reason` argument is now non-null.
+
+Other changes that are likely to affect server code:
 
 - The positional `GraphQLError` constructor is gone; pass an options object instead.
 - `printError`, `formatError`, `getOperationRootType`, and `assertValidName` are removed.
 - Resolver `args` and coerced input objects are null-prototype objects, so `args.hasOwnProperty(...)` no longer works (use `Object.hasOwn(args, ...)` or `'x' in args`).
 - The parser may leave optional AST arrays `undefined` rather than `[]`, which affects custom validation rules and schema-directive code.
-- `validateSchema()` now rejects invalid default values, so a schema that started under v16 can fail at startup under v17.
-- The `reason` argument of `@deprecated` is non-null.
 
-Every other package in your server that peer-depends on `graphql` must also accept v17, and most can be upgraded while you are still on Apollo Server 5. In particular, use `@apollo/subgraph` v2.16.0 or later and `@apollo/gateway` v2.14.5 or later.
+</ExpansionPanel>
+
+Every other package in your server that peer-depends on `graphql` must also accept v17, and most can be upgraded while you are still on Apollo Server 5.
+
+<ExpansionPanel title="Versions of other packages that support GraphQL.js v17">
+
+Minimum versions for some common packages:
+
+- `@apollo/subgraph` v2.16.0
+- `@apollo/gateway` v2.14.5
+- `graphql-tag` v2.12.7
+- `@apollo/client` v4.2.3
+- `@graphql-codegen/cli` v7.2.0, and `@graphql-codegen/typescript` and `@graphql-codegen/typescript-operations` v6.1.0 (if that means crossing a major version of GraphQL Code Generator, check its changelogs: the generated output changes in ways like which enum and scalar types `typescript-operations` emits)
+
+If you upgrade `@apollo/subgraph` from v2.14 or earlier, note that v2.15 was a rewrite with a few breaking changes. [Its changelog](https://github.com/apollographql/subgraph-js/blob/main/CHANGELOG.md) describes the changes; in particular, `buildSubgraphSchema` no longer accepts a single `{ typeDefs, resolvers }` object (pass an array of them).
+
+</ExpansionPanel>
 
 GraphQL.js has a development-only check that detects when more than one copy of the `graphql` package is installed in your `node_modules`. Having two copies is a common mistake (typically caused by a dependency pinning a different `graphql` version), and without the check it shows up as confusing errors such as `Expected ... to be a GraphQL schema` or `Schema must contain uniquely named types`. With the check enabled, you get a clear `Cannot use GraphQLSchema "..." from another module or realm` error instead. In GraphQL.js v16, this check was on unless `NODE_ENV` was `production`. In v17, it is off by default and `NODE_ENV` is no longer consulted. To turn it on in development, call `enableDevMode()` (exported from `graphql`) before you build your schema, or run Node.js with `--conditions=development`, which makes Node.js load the development build of the `graphql` package.
 
@@ -96,6 +121,22 @@ module.exports = {
 
 A transform that only rewrites `import` statements is not enough: Apollo Server loads its built-in plugins with dynamic `import()`, which `@babel/preset-env` rewrites as well.
 
+Install `babel-jest` at the same major version as Jest, and `@babel/preset-env` at v7: `npm install --save-dev babel-jest@29 @babel/preset-env@7`, for example. A bare `npm install @babel/preset-env` gets Babel 8, which Jest 29 and older can't use (the install fails with `ERESOLVE` against `babel-jest`'s `@babel/core` peer dependency). `babel-jest` 30.2 and later accept Babel 8, but Jest still installs Babel 7 for its own use, so staying on v7 avoids a second copy.
+
+If your `transform` already has an entry that matches `.js` files (for example, a single `'^.+\\.[jt]sx?$'` entry for `ts-jest` or `@swc/jest`), note that Jest uses the first entry whose pattern matches, so put the entry for Apollo Server first and scope it to the package:
+
+```js title="jest.config.js"
+module.exports = {
+  transform: {
+    '/node_modules/@apollo/server[^/]*/.+\\.js$': ['babel-jest', { presets: [['@babel/preset-env', { targets: { node: 'current' } }]] }],
+    '^.+\\.[jt]sx?$': '@swc/jest',
+  },
+  transformIgnorePatterns: ['/node_modules/(?!@apollo/server)'],
+};
+```
+
+The `transformIgnorePatterns` exception needs to cover only the ESM-only packages: `@apollo/server`, `@apollo/server-integration-testsuite`, and `@apollo/server-plugin-response-cache`, all of which the `@apollo/server` prefix matches. Apollo's integration packages, such as `@as-integrations/express5`, still ship CommonJS builds and need no exception.
+
 ### TypeScript with `module: node16` or `moduleResolution: node`
 
 `module: node16` predates `require()` of ES modules and rejects imports of ESM-only packages.
@@ -109,6 +150,11 @@ error TS2307: Cannot find module '@apollo/server/standalone' or its correspondin
 This is followed by the hint that there are types at a path under `dist/esm` which "could not be resolved under your current 'moduleResolution' setting". TypeScript 6 deprecates `moduleResolution: node` as well.
 
 Use `module: nodenext` (TypeScript 5.8 or later) or `module: node20` (TypeScript 5.9 or later) for Node.js projects, or `moduleResolution: bundler` if you bundle.
+
+Switching a CommonJS project to `module: node20` or `nodenext` makes TypeScript enforce more of Node.js's own rules, so expect a few new errors beyond the Apollo Server imports:
+
+- Dynamic `import('./foo')` calls in CommonJS files are no longer compiled to `require()`; they stay real `import()` calls, which need an explicit extension (`import('./foo.js')`; the error is TS2835). If Jest runs your TypeScript tests through `ts-jest` or `@swc/jest`, add `moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' }` so that Jest finds the `.ts` source behind the `.js` specifier.
+- Imports of paths that a package's `exports` map doesn't list (such as `some-package/lib/internal`) fail with TS2307, as they would in Node.js itself. Import from the package's public entry points instead.
 
 ## Testing with Vitest
 
@@ -196,7 +242,12 @@ directive @cacheControl(
 
 Previously, `scope` was nullable and defaulted to `PUBLIC`, so a field annotated with just `@cacheControl(maxAge: 60)` was cacheable by shared caches and CDNs, which is easy to do by accident. With a non-null `scope`, GraphQL.js's own SDL validation rejects every `@cacheControl` usage that doesn't say `scope: PUBLIC` or `scope: PRIVATE`, including `@cacheControl(inheritMaxAge: true)`.
 
-To migrate, change `scope: CacheControlScope` to `scope: CacheControlScope!` in your definition, and add `scope: PUBLIC` to every `@cacheControl` use which didn't have a `scope` argument. The startup error prints the expected definition. If you want to keep the old definition for now, install `ApolloServerPluginCacheControl({ validateDirectiveDefinition: false })` in your server's `plugins` array (which replaces the copy Apollo Server installs by default). Cache hints set from code (`info.cacheControl.setCacheHint({ maxAge })`, `defaultMaxAge`) still default to `PUBLIC`.
+To migrate, first change `scope: CacheControlScope` to `scope: CacheControlScope!` in your definition. (The startup error prints the expected definition.) Then add a `scope` to every `@cacheControl` use that doesn't have one. Don't do this with a blanket search-and-replace: which scope to add depends on where the directive is.
+
+- On a type (object, interface, or union), add `scope: PUBLIC`. This doesn't change behavior; `PUBLIC` was already the default.
+- On a field, look at the field's return type (not the type the field is a part of!), ignoring list and non-null wrappers. If that type's `@cacheControl` says `scope: PRIVATE`, add `scope: PRIVATE` to the field. Otherwise, add `scope: PUBLIC`.
+
+The second rule matters: writing `scope: PUBLIC` on a field whose return type is `PRIVATE` overrides the inherited `PRIVATE`, and a response that was private can become cacheable by shared caches and CDNs. If you want to keep the old definition for now, install `ApolloServerPluginCacheControl({ validateDirectiveDefinition: false })` in your server's `plugins` array (which replaces the copy Apollo Server installs by default). Cache hints set from code (`info.cacheControl.setCacheHint({ maxAge })`, `defaultMaxAge`) still default to `PUBLIC`.
 
 ## TypeScript build target changes
 
