@@ -58,21 +58,25 @@ If you test with Vitest, its module resolution can give you two copies of `graph
 
 ## Published as ESM only
 
-Apollo Server 6's packages (`@apollo/server`, `@apollo/server-integration-testsuite`, and `@apollo/server-plugin-response-cache`) are now published as ECMAScript modules only. The CommonJS build that Apollo Server 4 and 5 also shipped is gone.
+Apollo Server 4 and 5 shipped two copies of their code in each published package: ECMAScript modules (ESM) and CommonJS. Modern versions of Node.js allow ESM and CommonJS modules to interoperate smoothly, and more of Apollo Server's dependencies have started to shift in their latest versions to ESM-only builds, so in Apollo Server 6, `@apollo/server` is now ESM-only. (The same applies to `@apollo/server-integration-testsuite` and `@apollo/server-plugin-response-cache`.)
 
-For most servers this changes nothing:
+In many contexts, you don't have to change anything here:
 
-- ESM code (`import { ApolloServer } from '@apollo/server'`) works as before.
-- CommonJS code (`const { ApolloServer } = require('@apollo/server')`) keeps working on every Node.js version that Apollo Server 6 supports, because Node.js v22.12 and later can `require()` an ES module. There is nothing to change.
+- Importing Apollo server from ESM code (`import { ApolloServer } from '@apollo/server'`) works as before.
+- Directly running CommonJS code (`const { ApolloServer } = require('@apollo/server')`) in Node.js works on every version that Apollo Server 6 supports, because Node.js v22.12 and later can `require()` an ES module.
 - Most bundlers (esbuild, webpack, Rollup, Vite), Vitest, `node --test`, Deno, Bun, Cloudflare Workers, and most Node.js-based serverless platforms load ESM natively.
 
-We know of two build tools that do need adjustments: Jest, and TypeScript with older module settings.
+However, some build tools may require extra configuration to load ESM code from CommonJS code even though Node itself supports this. We recommend migrating your own project to ESM if possible, but there are generally workarounds for these build tools if you need to keep your project on CommonJS. We have suggestions for Jest and TypeScript below.
+
+(In the initial v6.0.0 release of Apollo Server 6, we have avoided upgrading any dependencies to ESM-only versions. If the ESM-only change turns out to be a major upgrade challenge for users, we may consider reinstating dual-builds in a minor version of Apollo Server 6. If not, we will start using ESM-only versions of dependencies within Apollo Server 6.)
 
 ### Jest
 
 Jest's CommonJS test runtime cannot load ES modules by itself, so a test that imports (directly or through your own code) from `@apollo/server` fails with "Must use import to load ES Module". The fix depends on your Node.js and Jest versions.
 
-#### Node.js v24.9 or later, with Jest v30.5 or later
+(Alternatively, consider porting your tests from Jest to Vitest. Vitest supports an API for writing tests that is nearly identical to Jest's, with built-in support for TypeScript and ESM. Coding agents can generally accomplish this with a single "change my project's tests from Jest to Vitest" request. See [Testing with Vitest](#testing-with-vitest) below for one note about using Vitest with GraphQL.js v17.)
+
+#### Node.js v24.9+ and Jest v30.5+
 
 Run Jest with Node.js's `--experimental-vm-modules` flag (see [Jest's ECMAScript Modules page](https://jestjs.io/docs/ecmascript-modules)); for example, `NODE_OPTIONS=--experimental-vm-modules npx jest`. This lets Jest v30.5 and later `require()` ES modules, and it needs no changes to your Jest configuration.
 
@@ -90,8 +94,6 @@ module.exports = {
 ```
 
 A transform that only rewrites `import` statements is not enough: Apollo Server loads its built-in plugins with dynamic `import()`, which `@babel/preset-env` rewrites as well.
-
-That pattern covers every Apollo Server 6 package, since `@apollo/server-integration-testsuite` and `@apollo/server-plugin-response-cache` share the `@apollo/server` prefix. Nothing else needs it: while Apollo Server v6.0.0 is ESM-only, it does not yet depend on any other ESM-only package at runtime. However, we may choose to start depending on ESM-only packages in a future minor release.
 
 ### TypeScript with `module: node16` or `moduleResolution: node`
 
