@@ -44,7 +44,7 @@
     "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "3.1.0",
     "@graphql-codegen/cli": "8.0.0",
-    "@graphql-codegen/typescript-operations": "7.0.3",
+    "@graphql-codegen/typescript-operations": "7.0.4",
     "@graphql-tools/mock": "10.1.5",
     "@graphql-tools/schema": "11.0.10",
     "@rollup/plugin-commonjs": "29.1.0",
