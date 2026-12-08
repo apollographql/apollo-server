@@ -75,6 +75,10 @@ export function normalizeAndFormatErrors(
 
     if (options.includeStacktraceInErrorResponses) {
       extensions.stacktrace = stacktraceWithCauses(graphqlError);
+    } else {
+      // Errors forwarded from elsewhere (eg, subgraph responses via a gateway)
+      // may already carry a stacktrace extension; don't leak it.
+      delete extensions.stacktrace;
     }
 
     return { ...graphqlError.toJSON(), extensions };

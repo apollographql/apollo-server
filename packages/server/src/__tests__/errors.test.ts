@@ -104,6 +104,15 @@ describe('Errors', () => {
       // stacktrace should not exist
       expect(error.extensions).not.toHaveProperty('stacktrace');
     });
+    it('strips an existing stacktrace extension when not in debug mode', () => {
+      const error = normalizeAndFormatErrors([
+        new GraphQLError(message, {
+          extensions: { code, key, stacktrace: ['from a subgraph'] },
+        }),
+      ]).formattedErrors[0];
+      expect(error.extensions?.key).toEqual(key);
+      expect(error.extensions).not.toHaveProperty('stacktrace');
+    });
     it('exposes extensions on error as extensions field and provides code', () => {
       const error = normalizeAndFormatErrors([
         new GraphQLError(message, {
