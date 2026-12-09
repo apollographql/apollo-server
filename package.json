@@ -76,7 +76,7 @@
     "rollup": "4.70.0",
     "supertest": "7.3.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "undici": "8.14.1",
     "vitest": "5.1.2"
   }
