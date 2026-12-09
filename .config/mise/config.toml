@@ -3,7 +3,7 @@
 # It's what we use to set up tools in CI.
 
 [tools]
-node = "26.14.0"
+node = "26.15.0"
 "github:codecov/codecov-cli" = { version = "v11.3.2", bin = "codecov-cli" }
 npm = "11.21"
 
