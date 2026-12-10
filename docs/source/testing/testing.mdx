@@ -20,11 +20,15 @@ The [`executeOperation` method](../api/apollo-server#executeoperation) accepts t
   - This object must include a `query` field specifying the GraphQL operation to run. You can use `executeOperation` to execute both queries and mutations, but both use the `query` field.
 - An optional second object that is used as the operation's [`contextValue`](../data/context/#the-contextvalue-object)).
 
-Below is a simplified example of setting up a test using the JavaScript testing library [Jest](https://jestjs.io/):
+Below is a simplified example of setting up a test using the JavaScript testing framework [Vitest](https://vitest.dev/):
 
 <MultiCodeBlock>
 
 ```ts title="index.test.ts"
+import { ApolloServer } from '@apollo/server';
+import assert from 'node:assert';
+import { expect, it } from 'vitest';
+
 // For clarity in this example we included our typeDefs and resolvers above our test,
 // but in a real world situation you'd be importing these in from different files
 const typeDefs = `#graphql
@@ -35,7 +39,7 @@ const typeDefs = `#graphql
 
 const resolvers = {
   Query: {
-    hello: (_, { name }) => `Hello ${name}!`,
+    hello: (_: unknown, { name }: { name?: string | null }) => `Hello ${name}!`,
   },
 };
 
@@ -50,7 +54,7 @@ it('returns hello with the provided name', async () => {
     variables: { name: 'world' },
   });
 
-  // Note the use of Node's assert rather than Jest's expect; if using
+  // Note the use of Node's assert rather than Vitest's expect; if using
   // TypeScript, `assert`` will appropriately narrow the type of `body`
   // and `expect` will not.
   assert(response.body.kind === 'single');
@@ -68,6 +72,8 @@ You don't need to start your server before calling `executeOperation`. The serve
 To expand on the example above, here's a full integration test being run against a test instance of `ApolloServer`. This test imports all of the important pieces to test (`typeDefs`, `resolvers`, `dataSources`) and creates a new instance of `ApolloServer`.
 
 ```ts title="integration.test.ts"
+import { expect, it, vi } from 'vitest';
+
 it('fetches single launch', async () => {
   const userAPI = new UserAPI({ store });
   const launchAPI = new LaunchAPI();
@@ -91,7 +97,7 @@ it('fetches single launch', async () => {
   });
 
   // mock the dataSource's underlying fetch methods
-  launchAPI.get = jest.fn(() => [mockLaunchResponse]);
+  launchAPI.get = vi.fn(() => [mockLaunchResponse]);
   userAPI.store = mockStore;
   userAPI.store.trips.findAll.mockReturnValueOnce([
     { dataValues: { launchId: 1 } },
@@ -137,8 +143,10 @@ Below is an example of writing an end-to-end test using the `@apollo/server` and
 <MultiCodeBlock>
 
 ```ts title="server.test.ts"
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
 // we import a function that we wrote to create a new instance of Apollo Server
-import { createApolloServer } from '../server';
+import { createApolloServer } from '../server.js';
 
 // we'll use supertest to test our server
 import request from 'supertest';
@@ -180,7 +188,7 @@ describe('e2e demo', () => {
 You can also view and fork this complete example on CodeSandbox:
 
 <ButtonLink
-  href="https://codesandbox.io/s/github/apollographql/docs-examples/tree/main/apollo-server/v5/integration-testing?fontsize=14&hidenavigation=1&theme=dark"
+  href="https://codesandbox.io/s/github/apollographql/docs-examples/tree/main/apollo-server/v6/integration-testing?fontsize=14&hidenavigation=1&theme=dark"
   size="lg"
 >
   Edit in CodeSandbox
