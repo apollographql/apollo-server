@@ -5,19 +5,21 @@ subtitle: Learn how to upgrade your Apollo Server 5 to Apollo Server 6 with mini
 
 Apollo Server 6 is a small upgrade focused on the versions of Node.js and GraphQL.js that Apollo Server supports, plus a few cleanups that those new versions make possible. This page tells you what to do to migrate your server from Apollo Server 5 to Apollo Server 6.
 
-In summary, Apollo Server 6:
+Apollo Server 6 consists of the following changes:
 
-- [requires Node.js v22.18.0 or later](#require-nodejs-v22), and adopts a [new policy](#nodejs-support-policy) for dropping end-of-life Node.js versions
-- [requires GraphQL.js v17](#require-graphqljs-v17), and therefore new versions of other packages that depend on `graphql`
-- [requires new major versions of integration packages](#upgrade-your-integration-package) such as `@as-integrations/express4` and `@as-integrations/express5`
-- [is published as ECMAScript modules, not CommonJS](#published-as-esm-only)
-- [supports incremental delivery](#incremental-delivery-changes) (`@defer` and `@stream`) on released GraphQL.js, and drops the older `deferSpec=20220824` response format
-- [removes the `status400ForVariableCoercionErrors` option](#remove-status400forvariablecoercionerrors)
-- [replaces `hideSchemaDetailsFromClientErrors`](#hideschemadetailsfromclienterrors-is-replaced-by-validationoptionshidesuggestions) with GraphQL.js's `validationOptions.hideSuggestions`
-- [stops executing operations whose client has disconnected](#cancelled-requests-end-with-request_aborted) with `startStandaloneServer` and the Express integrations, ending them with a `REQUEST_ABORTED` error
-- [includes the whole `cause` chain](#error-stack-traces-include-causes) in the `stacktrace` error extension, and builds its own `GraphQLError`s with `cause`
-- [checks your `@cacheControl` directive definition](#cachecontrol-definition-is-checked-and-scope-is-required) and requires every usage to specify a `scope`
-- [is compiled targeting ES2024](#typescript-build-target-changes)
+- Build system and dependencies
+    - [requires Node.js v22.18.0 or later](#require-nodejs-v22), and adopts a [new policy](#nodejs-support-policy) for dropping end-of-life Node.js versions
+    - [requires GraphQL.js v17](#require-graphqljs-v17) (which may require upgrading other packages)
+    - [is published as ECMAScript modules, not CommonJS](#published-as-esm-only)
+    - [is compiled targeting ES2024](#typescript-build-target-changes)
+- New functionality
+    - [incremental delivery (`@defer` and `@stream`) is no longer experimental](#incremental-delivery-changes); only the latest wire format is supported
+    - [Apollo Server stops executing operations if the client disconnects early](#cancelled-requests-end-with-request_aborted) with supported Integrations
+    - [by default, your `@cacheControl` directives must now be explicit about cache scope](#cachecontrol-definition-is-checked-and-scope-is-required)
+- Other details
+    - [the `hideSchemaDetailsFromClientErrors` option is removed](#hideschemadetailsfromclienterrors-is-replaced-by-validationoptionshidesuggestions), as GraphQL.js now supports this feature natively
+   - [error stacktraces now include the whole `cause` chain](#error-stack-traces-include-causes) in dev mode
+   - [the `status400ForVariableCoercionErrors` backwards-compatibility option is removed](#remove-status400forvariablecoercionerrors)
 
 If you are still on Apollo Server 4 or Apollo Server 3, first follow the [migrating from Apollo Server 4](./migration-from-v4) or [migrating from Apollo Server 3](./migration-from-v3) guide to get to Apollo Server 5, then come back to this page.
 
@@ -43,7 +45,7 @@ Any such change will be called out in the changelog for the release that makes i
 
 Apollo Server 6 supports GraphQL.js v17.1.0 and later, as a peer dependency. (Apollo Server 5 supports GraphQL.js v16.11.0 and later.) Apollo Server 6 does not support GraphQL.js v16, so you must upgrade `graphql` and `@apollo/server` together, in a single `npm install`.
 
-Every other package in your server that peer-depends on `graphql` must also accept v17, and most can be upgraded while you are still on Apollo Server 5. To find the ones that don't, read the peer dependency warnings from your final `npm install`, or run `npm ls graphql`, which also shows whether more than one copy of `graphql` ended up installed. These minimums apply to copies installed indirectly too: your lockfile may hold an older `graphql-tag` that a dependency's range still allows, which `npm update graphql-tag` (or your package manager's equivalent) moves forward.
+You may have other packages that also have peer dependencies on `graphql` which you may also need to update to support GraphQL.js v17. (In many cases, you can upgrade them first before upgrading GraphQL.js and Apollo Server.) For convenience, we list a few minimum versions for GraphQL.js v17 support for some common packages you may be using:
 
 <ExpansionPanel title="Versions of other packages that support GraphQL.js v17">
 
@@ -53,13 +55,14 @@ Minimum versions for some common packages:
 - `@apollo/gateway` v2.14.5
 - `graphql-tag` v2.12.7
 - `@apollo/client` v4.2.3
-- `@graphql-codegen/cli` v7.2.0, and `@graphql-codegen/typescript`, `@graphql-codegen/typescript-operations`, and `@graphql-codegen/typescript-resolvers` v6.1.0 (if that means crossing a major version of GraphQL Code Generator, check its changelogs: the generated output changes in ways like which enum and scalar types `typescript-operations` emits, and the parent types that `typescript-resolvers` generates for federated types)
+- `@graphql-codegen/cli` v7.2.0
+- `@graphql-codegen/typescript`, `@graphql-codegen/typescript-operations`, and `@graphql-codegen/typescript-resolvers` v6.1.0
 
 If you upgrade `@apollo/subgraph` from v2.14 or earlier, note that v2.15 was a rewrite with a few breaking changes. [Its changelog](https://github.com/apollographql/subgraph-js/blob/main/CHANGELOG.md) describes the changes; in particular, `buildSubgraphSchema` no longer accepts a single `{ typeDefs, resolvers }` object (pass an array of them).
 
 </ExpansionPanel>
 
-Before upgrading, read the [GraphQL.js v16 to v17 upgrade guide](https://www.graphql-js.org/upgrade-guides/v16-v17/) and check your own schema and resolver code for the changes it describes.
+Before upgrading, read the [GraphQL.js v16 to v17 upgrade guide](https://www.graphql-js.org/upgrade-guides/v16-v17/) and check your own schema and resolver code for the changes it describes. We list a few things worth paying attention to here.
 
 <ExpansionPanel title="The v17 changes most likely to affect a server">
 
@@ -77,17 +80,19 @@ Other changes that are likely to affect server code:
 - Resolver `args` and coerced input objects are null-prototype objects, so `args.hasOwnProperty(...)` no longer works (use `Object.hasOwn(args, ...)` or `'x' in args`).
 - The parser may leave optional AST arrays `undefined` rather than `[]`, which affects custom validation rules and schema-directive code.
 
-</ExpansionPanel>
-
 GraphQL.js has a development-only check that detects when more than one copy of the `graphql` package is installed in your `node_modules`. Having two copies is a common mistake (typically caused by a dependency pinning a different `graphql` version), and without the check it shows up as confusing errors such as `Expected ... to be a GraphQL schema` or `Schema must contain uniquely named types`. With the check enabled, you get a clear `Cannot use GraphQLSchema "..." from another module or realm` error instead. In GraphQL.js v16, this check was on unless `NODE_ENV` was `production`. In v17, it is off by default and `NODE_ENV` is no longer consulted. To turn it on in development, call `enableDevMode()` (exported from `graphql`) before you build your schema, or run Node.js with `--conditions=development`, which makes Node.js load the development build of the `graphql` package.
+
+</ExpansionPanel>
 
 If you test with Vitest, its module resolution can give you two copies of `graphql` even when only one is installed; see [Testing with Vitest](#testing-with-vitest) below.
 
 ## Upgrade your integration package
 
-If you use an [integration package](./integrations/integration-index) rather than `startStandaloneServer`, you need a version of it that supports Apollo Server 6, upgraded in the same `npm install` as `graphql` and `@apollo/server`. Check the package's `@apollo/server` peer dependency, for example with `npm view <package> peerDependencies`.
+Production servers generally use [integration packages](./integrations/integration-index) rather than the built-in `startStandaloneServer`.
 
-Apollo's Express integrations support Apollo Server 6 in a new major version each: `@as-integrations/express4` v2 and `@as-integrations/express5` v2. Express 4 is still supported. Both pass the new `signal` described under [cancelled requests](#cancelled-requests-end-with-request_aborted) below.
+If you use Apollo Server with Express via `@as-integrations/express5` or `@as-integrations/express4`, upgrade your integration package to v2 when you upgrade to Apollo Server 6.
+
+If you use a community-maintained integration package, check to see what version of the package supports Apollo Server 6 and GraphQL.js v17.
 
 ## Published as ESM only
 
@@ -222,9 +227,9 @@ Relatedly, Apollo Server 6 uses GraphQL.js v17's `validateExecutionArgs` to dete
 
 ## Cancelled requests end with `REQUEST_ABORTED`
 
-With `startStandaloneServer`, and with integrations that pass the new optional `signal` on `HTTPGraphQLRequest` (including `@as-integrations/express4` v2 and `@as-integrations/express5` v2), an operation whose client disconnects before the response is finished now stops executing and ends with a `REQUEST_ABORTED` error, where Apollo Server 5 let it run to completion. Integrations that don't pass `signal` keep the old behavior; see [building integrations](./integrations/building-integrations#construct-the-httpgraphqlrequest-object).
+Apollo Server 6 lets web framework integrations tell the server if the client disconnects, so that GraphQL execution can terminate without completing the full operation. The Express integrations (and `startStandaloneServer`) support this functionality. (Plugins and integrations can also abort requests in other circumstances, like with a request-level timeout.)
 
-An aborted request takes the normal error path: `didEncounterErrors` runs with the `REQUEST_ABORTED` error, and `willSendResponse` runs after it, as for any other error, so per-request cleanup in `willSendResponse` still happens. (Nobody receives the response, since the client is gone.) You may see the error in logs and in plugins' error hooks, including usage reporting. If a plugin reports errors to an error tracker or metrics system, you probably want it to skip these:
+When this occurs, the response ends with an error with code `REQUEST_ABORTED` rather than running to completion. This is visible to Apollo Server's observability APIs: for example, `didEncounterErrors` will get a `REQUEST_ABORTED` error and `willSendResponse` will still run, even if the client is gone. You may see the error in logs and in plugins' error hooks, including usage reporting. If a plugin reports errors to an error tracker or metrics system, you may want it to skip these:
 
 ```ts
 async didEncounterErrors({ errors }) {
