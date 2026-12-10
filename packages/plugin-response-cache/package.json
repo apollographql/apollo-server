@@ -33,7 +33,7 @@
     "@apollo/utils.keyvaluecache": "^4.0.0"
   },
   "peerDependencies": {
-    "@apollo/server": "^6.0.0-alpha.0",
+    "@apollo/server": "^6.0.0",
     "graphql": "^17.1.0"
   }
 }
