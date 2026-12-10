@@ -17,23 +17,25 @@ If you are still on Apollo Server 4 or Apollo Server 3, first follow the [migrat
 
 We recommend that all users of [previous versions](./previous-versions) of Apollo Server upgrade to Apollo Server 6 as soon as possible. Apollo Server 5 will be end-of-life on INSERT-AS5-EOL-DATE. Apollo Server 4 has been end-of-life since January 26, 2026. Apollo Server 3 has been end-of-life since October 22, 2024. Apollo Server 2 has been end-of-life since October 22, 2023.
 
-## Require Node.js v22
+## Dependency changes
+
+### Require Node.js v22
 
 Apollo Server 6 supports Node.js v22.18.0 and later. (Apollo Server 5 supports Node.js v20.0.0 and later.)
 
-If you're using Node.js v20 (or a v22 release older than v22.18.0), upgrade your runtime to at least v22.18.0 before upgrading to Apollo Server 6; we recommend upgrading all the way to the latest version. Node.js v20 has been end-of-life since April 30, 2026, so we recommend doing this even if you are not upgrading Apollo Server.
+If you're using Node.js v20 (or a v22 release older than v22.18.0), upgrade your runtime to at least v22.18.0 before upgrading to Apollo Server 6. Node.js v20 has been end-of-life since April 30, 2026, so we recommend doing this even if you are not upgrading Apollo Server.
 
-If your server requires you to use an [HTTP proxy](./security/proxy-configuration/) to make external connections, we strongly recommend running Node.js v24 or newer, which has built-in support for communicating through HTTP proxies.
+We recommend upgrading as far as possible: note that Node v22 will itself become end-of-life on April 30, 2027, so upgrading to v24 or v26 is a good idea. (Only even-numbered major versions receive long term support.)
 
 If you can't upgrade to a non-EOL version of Node.js, you can continue to use Apollo Server 5.
 
-### Node.js support policy
+#### Node.js support policy
 
 Starting with Apollo Server 6, Apollo Server's policy is that a *minor* release of Apollo Server may drop support for a Node.js major version once that Node.js version has reached end-of-life. Previously, Apollo Server only dropped support for Node.js versions in new Apollo Server major versions, which meant that Apollo Server 5 continued to support Node.js v20 for a year after it reached end-of-life.
 
 Any such change will be called out in the changelog for the release that makes it. Apollo Server will not drop support for a Node.js version that is still supported by the Node.js project except in a new Apollo Server major version. This policy applies only to Node.js versions, not to other dependencies.
 
-## Require GraphQL.js v17
+### Require GraphQL.js v17
 
 Apollo Server 6 supports GraphQL.js v17.1.0 and later, as a peer dependency. (Apollo Server 5 supports GraphQL.js v16.11.0 and later.) Apollo Server 6 does not support GraphQL.js v16, so you must upgrade `graphql` and `@apollo/server` together, in a single `npm install`.
 
@@ -78,7 +80,7 @@ GraphQL.js has a development-only check that detects when more than one copy of 
 
 If you test with Vitest, its module resolution can give you two copies of `graphql` even when only one is installed; see [Testing with Vitest](#testing-with-vitest) below.
 
-## Upgrade your integration package
+### Upgrade your integration package
 
 Production servers generally use [integration packages](./integrations/integration-index) rather than the built-in `startStandaloneServer`.
 
@@ -86,7 +88,10 @@ If you use Apollo Server with Express via `@as-integrations/express5` or `@as-in
 
 If you use a community-maintained integration package, check to see what version of the package supports Apollo Server 6 and GraphQL.js v17.
 
-## Published as ESM only
+
+## Infrastructure changes
+
+### Published as ESM only
 
 Apollo Server 4 and 5 shipped two copies of their code in each published package: ECMAScript modules (ESM) and CommonJS. Modern versions of Node.js allow ESM and CommonJS modules to interoperate smoothly, and more of Apollo Server's dependencies are shifting in their latest versions to ESM-only builds, so in Apollo Server 6, `@apollo/server` is now ESM-only. (The same applies to `@apollo/server-integration-testsuite` and `@apollo/server-plugin-response-cache`.)
 
@@ -100,17 +105,17 @@ However, some build tools may require extra configuration to load ESM code from 
 
 (In the initial v6.0.0 release of Apollo Server 6, we have avoided upgrading any dependencies to ESM-only versions. If the ESM-only change turns out to be a major upgrade challenge for users, we may consider reinstating dual builds in a minor version of Apollo Server 6. If not, we will start using ESM-only versions of dependencies within Apollo Server 6.)
 
-### Jest
+#### Jest
 
 Jest's CommonJS test runtime cannot load ES modules by itself, so a test that imports (directly or through your own code) from `@apollo/server` fails with "Must use import to load ES Module". The fix depends on your Node.js and Jest versions.
 
 (Alternatively, consider porting your tests from Jest to Vitest. Vitest's test API is nearly identical to Jest's, with built-in support for TypeScript and ESM. Coding agents can generally accomplish this with a single "change my project's tests from Jest to Vitest" request. See [Testing with Vitest](#testing-with-vitest) below for one note about using Vitest with GraphQL.js v17.)
 
-#### Node.js v24.9+ and Jest v30.5+
+##### Node.js v24.9+ and Jest v30.5+
 
 Run Jest with Node.js's `--experimental-vm-modules` flag (see [Jest's ECMAScript Modules page](https://jestjs.io/docs/ecmascript-modules)); for example, `NODE_OPTIONS=--experimental-vm-modules npx jest`. This lets Jest v30.5 and later `require()` ES modules, and it needs no changes to your Jest configuration.
 
-#### Older Node.js or Jest
+##### Older Node.js or Jest
 
 Node.js prior to v24.9 lacks the synchronous ES module evaluation that Jest's `require()` of ES modules relies on, and Jest older than v30.5 cannot `require()` ES modules on any Node.js version. In either case, have Jest transform Apollo Server's packages to CommonJS with `babel-jest` and `@babel/preset-env`, by listing them as an exception in [`transformIgnorePatterns`](https://jestjs.io/docs/configuration#transformignorepatterns-arraystring). Keep whatever transform you already use for your own test files (such as `ts-jest`) alongside it. This route does not need the `--experimental-vm-modules` flag.
 
@@ -141,7 +146,7 @@ module.exports = {
 
 The `transformIgnorePatterns` exception needs to cover only the ESM-only packages: `@apollo/server`, `@apollo/server-integration-testsuite`, and `@apollo/server-plugin-response-cache`, all of which the `@apollo/server` prefix matches. Apollo's integration packages, such as `@as-integrations/express5`, still ship CommonJS builds and need no exception.
 
-### TypeScript with `module: node16` or `moduleResolution: node`
+#### TypeScript with `module: node16` or `moduleResolution: node`
 
 In a project that compiles to CommonJS, `module: node16` predates `require()` of ES modules and rejects imports of ESM-only packages (error TS1479). ESM projects using `module: node16` are unaffected.
 
@@ -160,7 +165,7 @@ Switching a CommonJS project to `module: node20` or `nodenext` makes TypeScript 
 - Dynamic `import('./foo')` calls in CommonJS files are no longer compiled to `require()`; they stay real `import()` calls, which need an explicit extension (`import('./foo.js')`; the error is TS2835). If Jest runs your TypeScript tests through `ts-jest` or `@swc/jest`, add `moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' }` so that Jest finds the `.ts` source behind the `.js` specifier.
 - Imports of paths that a package's `exports` map doesn't list (such as `some-package/lib/internal`) fail with TS2307, as they would in Node.js itself. Import from the package's public entry points instead.
 
-## Testing with Vitest
+### Testing with Vitest
 
 While developing Apollo Server 6, we discovered an interaction between GraphQL.js v17 and the Vitest test framework. It is not specific to Apollo Server, but upgrading to Apollo Server 6 means upgrading to GraphQL.js v17, so it is described here. Vitest resolves packages with Vite's default export conditions, which include `development`. That makes a test file's `import { ... } from 'graphql'` resolve to GraphQL.js's development build while dependencies that `require('graphql')` get its production build, so the same process holds two copies of `graphql`, and GraphQL.js's development-mode check rejects every schema with `Cannot use GraphQLSchema "..." from another module or realm`. (This also happens with Apollo Server 5 and GraphQL.js v16, where there is no clean fix.) With GraphQL.js v17, pin Vitest's resolve conditions to the ones Node.js uses:
 
@@ -182,7 +187,34 @@ export default defineConfig({
 
 Do not add `import` to that list: Vitest applies the conditions to CommonJS `require()` calls inside your dependencies too, and `import` would make those resolve to ESM entry points.
 
-## Incremental delivery changes
+### TypeScript build target changes
+
+Apollo Server 5 is compiled by the TypeScript compiler targeting the ES2023 standard. Apollo Server 6 is compiled targeting the ES2024 standard. This is not expected to cause any issues, because [Node.js v22 supports ES2024](https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping).
+
+### Integration test suite is now test-framework-agnostic
+
+This section only matters if you maintain an [Apollo Server integration](./integrations/building-integrations) and test it with [`@apollo/server-integration-testsuite`](https://www.npmjs.com/package/@apollo/server-integration-testsuite).
+
+The test suite no longer depends on Jest: the `jest` and `@jest/globals` peer dependencies are gone, and `defineIntegrationTestSuite` takes the test runner as its first argument instead of using Jest's globals. For example, to keep using Jest, pass the `@jest/globals` module (don't name the import `jest`, which Jest defines as a global):
+
+```ts
+import * as jestGlobals from '@jest/globals';
+import { defineIntegrationTestSuite } from '@apollo/server-integration-testsuite';
+
+// Apollo Server 5: defineIntegrationTestSuite(createServer, options);
+defineIntegrationTestSuite(jestGlobals, createServer, options);
+```
+
+The package's [README](https://www.npmjs.com/package/@apollo/server-integration-testsuite) shows the equivalent for Vitest (pass the `vitest` module) and for Node.js's built-in `node --test` (pass `new NodeTestRunner()` from the package).
+
+The test suite package is ESM-only like `@apollo/server`, so if you keep using Jest, the Jest adjustments described under [Jest](#jest) apply to it too.
+
+The suite also no longer relies on `NODE_ENV` being `test`: every server it starts is given `nodeEnv: 'test'`. See the package's README for the details.
+
+
+## Application-level changes
+
+### Incremental delivery support
 
 Apollo Server 4 and 5 supported the [incremental delivery directives `@defer` and `@stream`](./workflow/requests#incremental-delivery-experimental) only when combined with specific pre-release versions of GraphQL.js v17 (`17.0.0-alpha.2` in Apollo Server 4 and in Apollo Server 5.0, and `17.0.0-alpha.9` in Apollo Server 5.1 and later). Apollo Server 6 supports incremental delivery with released (non-alpha) versions of GraphQL.js v17, with no special installation steps: define the `@defer` and `@stream` directives in your schema as described in the docs, and clients that send `accept: multipart/mixed; incrementalSpec=v0.2` receive streaming responses.
 
@@ -199,49 +231,7 @@ If you need the older format in Apollo Server 6 itself, [let us know](https://gi
 
 If you write plugins or integrations that process incremental responses, note that the `GraphQLExperimental*Alpha2` and `GraphQLExperimental*Alpha9` types that `@apollo/server` exported (such as `GraphQLExperimentalFormattedSubsequentIncrementalExecutionResultAlpha9`) have been removed. `GraphQLResponseBody` and the `willSendSubsequentPayload` plugin hook now use the `FormattedInitialIncrementalExecutionResult` and `FormattedSubsequentIncrementalExecutionResult` types exported from `graphql` instead, which have the same shape as the removed `Alpha9` types.
 
-## Remove `status400ForVariableCoercionErrors`
-
-Apollo Server 4 had a regression where operations with invalid variables (for example, a string provided for an `Int!` variable) received a 200 status code instead of 400. Apollo Server 5 fixed this by defaulting the `status400ForVariableCoercionErrors` constructor option to `true`, and logged a deprecation warning whenever a server set it to `false`. We did not hear from anyone who needed the `false` behavior, so we assume nobody relies on it. Apollo Server 6 removes the option: variable coercion errors always receive a 400 status code. If you pass this option to the `ApolloServer` constructor, remove it.
-
-## `hideSchemaDetailsFromClientErrors` is replaced by `validationOptions.hideSuggestions`
-
-Apollo Server 4 and 5 had a `hideSchemaDetailsFromClientErrors` constructor option that removed "Did you mean ...?" suggestions from validation errors by rewriting their messages. GraphQL.js v17 adds native support for this functionality, so Apollo Server 6 removes that option in favor of GraphQL.js's own option: `validationOptions: { hideSuggestions: true }`.
-
-Apollo Server 6 also forwards this option to GraphQL.js execution, so it covers all suggestions GraphQL.js generates, including those in variable coercion errors (such as a misspelled input object field or enum value provided via variables), which the old option missed.
-
-```ts
-const server = new ApolloServer({
-  typeDefs,
-  resolvers,
-  // Apollo Server 4 and 5: hideSchemaDetailsFromClientErrors: true,
-  validationOptions: { hideSuggestions: true },
-});
-```
-
-Relatedly, the "Too many errors processing variables" error that GraphQL.js produces when `executionOptions.maxCoercionErrors` is exceeded now has the code `BAD_USER_INPUT` (like the coercion errors it accompanies) instead of `INTERNAL_SERVER_ERROR`.
-
-## Cancelled requests end with `REQUEST_ABORTED`
-
-Apollo Server 6 lets web framework integrations tell the server if the client disconnects, so that GraphQL execution can terminate without completing the full operation. The Express integrations (and `startStandaloneServer`) support this functionality. (Plugins and integrations can also abort requests in other circumstances, like with a request-level timeout.)
-
-When this occurs, the response ends with an error with code `REQUEST_ABORTED` rather than running to completion. This is visible to Apollo Server's observability APIs: for example, `didEncounterErrors` will get a `REQUEST_ABORTED` error and `willSendResponse` will still run, even if the client is gone. You may see the error in logs and in plugins' error hooks, including usage reporting. If a plugin reports errors to an error tracker or metrics system, you may want it to skip these:
-
-```ts
-async didEncounterErrors({ errors }) {
-  for (const error of errors) {
-    if (error.extensions.code === 'REQUEST_ABORTED') continue;
-    reportError(error);
-  }
-}
-```
-
-## Error stack traces include causes
-
-When `includeStacktraceInErrorResponses` is enabled (the default outside production), the `stacktrace` extension now includes the stack traces of the error's whole `cause` chain, not only the error's own. After the error's own trace, each cause's trace follows, introduced by a `Caused by:` line. So an error thrown in a context function now shows both where Apollo Server wrapped it and where it was thrown, and errors created with `new Error(message, { cause })` show their causes. (A cause whose stack is identical to its parent's is skipped; `GraphQLError`s created with the deprecated `originalError` option instead of the standard `cause` option copy the original error's stack, so their causes are skipped too, and as of `graphql@17.1.0`, this includes errors thrown in resolvers.) If you parse this extension or compare it in tests, expect the extra lines.
-
-Relatedly, Apollo Server now builds the `GraphQLError`s it creates (for parse, validation and variable-coercion failures, context-function and plugin errors, and request cancellation) with the standard JS `cause` option rather than with the GraphQL.js-specific now-deprecated `originalError` option. This does not affect `GraphQLError`s produced by GraphQL.js itself, such as the `GraphQLError` that wraps errors thrown within resolvers. On the error objects themselves, as seen by plugins (`didEncounterErrors`) and `formatError`, the `stack` of such a wrapping error now points at where Apollo Server wrapped it; the original error's stack can be found on `error.cause.stack` (as well as `error.originalError.stack`).
-
-## `@cacheControl` definition is checked, and `scope` is required
+### `@cacheControl` definition is checked, and `scope` is required
 
 If your schema defines the `@cacheControl` directive (which you need in order to use it in your SDL), the cache control plugin now checks on startup that the definition matches the documented one (failing with an error that begins ``The schema's `@cacheControl` directive definition does not match the one Apollo Server expects``), and the documented definition now declares `scope` as non-null:
 
@@ -271,26 +261,46 @@ If you don't want to update your `@cacheControl` directives right now, you can d
 
 Dynamic cache hints set from code (`info.cacheControl.setCacheHint({ maxAge })`) still don't need to specify `scope`.
 
-## TypeScript build target changes
 
-Apollo Server 5 is compiled by the TypeScript compiler targeting the ES2023 standard. Apollo Server 6 is compiled targeting the ES2024 standard. This is not expected to cause any issues, because [Node.js v22 supports ES2024](https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping).
+### Cancelled requests end with `REQUEST_ABORTED`
 
-## Integration test suite is now test-framework-agnostic
+Apollo Server 6 lets web framework integrations tell the server if the client disconnects, so that GraphQL execution can terminate without completing the full operation. The Express integrations (and `startStandaloneServer`) support this functionality. (Plugins and integrations can also abort requests in other circumstances, like with a request-level timeout.)
 
-This section only matters if you maintain an [Apollo Server integration](./integrations/building-integrations) and test it with [`@apollo/server-integration-testsuite`](https://www.npmjs.com/package/@apollo/server-integration-testsuite).
-
-The test suite no longer depends on Jest: the `jest` and `@jest/globals` peer dependencies are gone, and `defineIntegrationTestSuite` takes the test runner as its first argument instead of using Jest's globals. For example, to keep using Jest, pass the `@jest/globals` module (don't name the import `jest`, which Jest defines as a global):
+When this occurs, the response ends with an error with code `REQUEST_ABORTED` rather than running to completion. This is visible to Apollo Server's observability APIs: for example, `didEncounterErrors` will get a `REQUEST_ABORTED` error and `willSendResponse` will still run, even if the client is gone. You may see the error in logs and in plugins' error hooks, including usage reporting. If a plugin reports errors to an error tracker or metrics system, you may want it to skip these:
 
 ```ts
-import * as jestGlobals from '@jest/globals';
-import { defineIntegrationTestSuite } from '@apollo/server-integration-testsuite';
-
-// Apollo Server 5: defineIntegrationTestSuite(createServer, options);
-defineIntegrationTestSuite(jestGlobals, createServer, options);
+async didEncounterErrors({ errors }) {
+  for (const error of errors) {
+    if (error.extensions.code === 'REQUEST_ABORTED') continue;
+    reportError(error);
+  }
+}
 ```
 
-The package's [README](https://www.npmjs.com/package/@apollo/server-integration-testsuite) shows the equivalent for Vitest (pass the `vitest` module) and for Node.js's built-in `node --test` (pass `new NodeTestRunner()` from the package).
+### Error stack traces include causes
 
-The test suite package is ESM-only like `@apollo/server`, so if you keep using Jest, the Jest adjustments described under [Jest](#jest) apply to it too.
+When `includeStacktraceInErrorResponses` is enabled (the default outside production), the `stacktrace` extension now includes the stack traces of the error's whole `cause` chain, not only the error's own. After the error's own trace, each cause's trace follows, introduced by a `Caused by:` line. So an error thrown in a context function now shows both where Apollo Server wrapped it and where it was thrown, and errors created with `new Error(message, { cause })` show their causes. (A cause whose stack is identical to its parent's is skipped; `GraphQLError`s created with the deprecated `originalError` option instead of the standard `cause` option copy the original error's stack, so their causes are skipped too, and as of `graphql@17.1.0`, this includes errors thrown in resolvers.) If you parse this extension or compare it in tests, expect the extra lines.
 
-The suite also no longer relies on `NODE_ENV` being `test`: every server it starts is given `nodeEnv: 'test'`. See the package's README for the details.
+Relatedly, Apollo Server now builds the `GraphQLError`s it creates (for parse, validation and variable-coercion failures, context-function and plugin errors, and request cancellation) with the standard JS `cause` option rather than with the GraphQL.js-specific now-deprecated `originalError` option. This does not affect `GraphQLError`s produced by GraphQL.js itself, such as the `GraphQLError` that wraps errors thrown within resolvers. On the error objects themselves, as seen by plugins (`didEncounterErrors`) and `formatError`, the `stack` of such a wrapping error now points at where Apollo Server wrapped it; the original error's stack can be found on `error.cause.stack` (as well as `error.originalError.stack`).
+
+### `hideSchemaDetailsFromClientErrors` is replaced by `validationOptions.hideSuggestions`
+
+Apollo Server 4 and 5 had a `hideSchemaDetailsFromClientErrors` constructor option that removed "Did you mean ...?" suggestions from validation errors by rewriting their messages. GraphQL.js v17 adds native support for this functionality, so Apollo Server 6 removes that option in favor of GraphQL.js's own option: `validationOptions: { hideSuggestions: true }`.
+
+Apollo Server 6 also forwards this option to GraphQL.js execution, so it covers all suggestions GraphQL.js generates, including those in variable coercion errors (such as a misspelled input object field or enum value provided via variables), which the old option missed.
+
+```ts
+const server = new ApolloServer({
+  typeDefs,
+  resolvers,
+  // Apollo Server 4 and 5: hideSchemaDetailsFromClientErrors: true,
+  validationOptions: { hideSuggestions: true },
+});
+```
+
+Relatedly, the "Too many errors processing variables" error that GraphQL.js produces when `executionOptions.maxCoercionErrors` is exceeded now has the code `BAD_USER_INPUT` (like the coercion errors it accompanies) instead of `INTERNAL_SERVER_ERROR`.
+
+
+### Remove `status400ForVariableCoercionErrors`
+
+Apollo Server 4 had a regression where operations with invalid variables (for example, a string provided for an `Int!` variable) received a 200 status code instead of 400. Apollo Server 5 fixed this by defaulting the `status400ForVariableCoercionErrors` constructor option to `true`, and logged a deprecation warning whenever a server set it to `false`. We did not hear from anyone who needed the `false` behavior, so we assume nobody relies on it. Apollo Server 6 removes the option: variable coercion errors always receive a 400 status code. If you pass this option to the `ApolloServer` constructor, remove it.

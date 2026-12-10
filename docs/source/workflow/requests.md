@@ -175,6 +175,6 @@ const server = new ApolloServer({
 
 <Note>
 
-Apollo Server 6 does not support the legacy protocol and does not have the `legacyExperimentalExecuteIncrementally` option. If you need this in Apollo Server 6, [let us know](https://github.com/apollographql/apollo-server/issues): we can consider re-enabling it in a later v6 release if there is demand. See the [migration guide](../migration#incremental-delivery-changes) for a suggested path off the legacy protocol.
+Apollo Server 6 does not support the legacy protocol and does not have the `legacyExperimentalExecuteIncrementally` option. If you need this in Apollo Server 6, [let us know](https://github.com/apollographql/apollo-server/issues): we can consider re-enabling it in a later v6 release if there is demand. See the [migration guide](../migration#incremental-delivery-support) for a suggested path off the legacy protocol.
 
 </Note>
