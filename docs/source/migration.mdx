@@ -223,7 +223,7 @@ Apollo Server 6 no longer supports the older response format that clients reques
 If you have clients that still use the older format, migrate in stages rather than upgrading to Apollo Server 6 directly:
 
 1. Upgrade to Apollo Server 5.2 or later and [enable the legacy protocol](./workflow/requests#supporting-the-legacy-protocol-in-apollo-server-5) with `legacyExperimentalExecuteIncrementally`. A server configured this way serves both formats at the same time, choosing per request based on the client's `accept` header, so old and new clients can coexist.
-2. Update your clients to request the new format with `accept: multipart/mixed; incrementalSpec=v0.2`, and confirm that no client still sends only the `deferSpec=20220824` header.
+2. Update your clients to request the new format with `accept: multipart/mixed; incrementalSpec=v0.2`, and confirm that no client still sends only the `deferSpec=20220824` header. For Apollo Client Web, this requires v4.1, and you need to pass `incrementalHandler: new GraphQL17Alpha9Handler()`. (A later version of Apollo Client Web will add a new name for this functionality without `Alpha9`; the "alpha 9" format is the same as the "v0.2" format.)
 3. Remove the `legacyExperimentalExecuteIncrementally` option from your server. Verify that all clients continue to function.
 4. Upgrade to Apollo Server 6.
 
