@@ -19,7 +19,7 @@ commands:
           name: Install Mise
           # Try to install a few times to work around a GitHub Releases issue: https://github.com/jdx/mise/issues/16284#issuecomment-7295644001
           command: |
-            for i in 1 2 3; do curl https://mise.run | MISE_VERSION=v2026.12.5 sh && break; sleep 5; done
+            for i in 1 2 3; do curl https://mise.run | MISE_VERSION=v2026.12.6 sh && break; sleep 5; done
       - when:
           condition: << parameters.node-version >>
           steps:
