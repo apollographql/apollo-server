@@ -73,7 +73,7 @@
     "lodash.sumby": "4.6.0",
     "nock": "15.0.7",
     "prettier": "3.10.2",
-    "rollup": "4.70.1",
+    "rollup": "4.70.2",
     "supertest": "7.3.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
