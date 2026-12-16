@@ -1,5 +1,12 @@
 # @apollo/server-integration-testsuite
 
+## 5.5.5
+
+### Patch Changes
+
+- Updated dependencies [[`1223ec3`](https://github.com/apollographql/apollo-server/commit/1223ec3c0445e38b89444f0b83e9d58674262920)]:
+  - @apollo/server@5.5.5
+
 ## 5.5.4
 
 ### Patch Changes
