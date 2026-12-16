@@ -33,7 +33,7 @@ const server = new ApolloServer({
 
 ## Caveats
 
-The subscription plugin implementation inherently bypasses Apollo Server's request lifecycle. This means that certain plugin hooks (notably `executionDidStart` and `willResolveField`) will not be called when handling callback subscription requests or when sending subscription events. There is currently no metrics or tracing support for callback subscriptions.
+The subscription plugin implementation inherently bypasses Apollo Server's request lifecycle. This means that certain plugin hooks (notably `executionDidStart` and `willResolveField`) will not be called when handling callback subscription requests or when sending subscription events. Similarly, the `formatError` option is not applied to errors that the plugin sends to the router's callback URL. There is currently no metrics or tracing support for callback subscriptions.
 
 #### Options
 
