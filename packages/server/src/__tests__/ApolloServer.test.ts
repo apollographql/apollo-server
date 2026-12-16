@@ -346,6 +346,16 @@ describe('ApolloServer start', () => {
     `);
   });
 
+  it('concurrent stop calls both resolve', async () => {
+    const server = new ApolloServer({ typeDefs, resolvers });
+    await server.start();
+    const initialStopPromise = server.stop();
+    const concurrentStopPromise = server.stop();
+    await expect(initialStopPromise).resolves.toBeUndefined();
+    await expect(concurrentStopPromise).resolves.toBeUndefined();
+    await expect(server.stop()).resolves.toBeUndefined();
+  });
+
   it('stop throws on stop error', async () => {
     let n = 1;
     const server = new ApolloServer({

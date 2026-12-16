@@ -843,6 +843,7 @@ export class ApolloServer<in out TContext extends BaseContext = BaseContext> {
       throw stopError;
     }
     this.internals.state = { phase: 'stopped', stopError: null };
+    barrier.resolve();
   }
 
   private async addDefaultPlugins() {
