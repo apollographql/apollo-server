@@ -87,6 +87,50 @@ describe('mapAsyncIterable', () => {
     expect(state.cleanedUp).toBe(true);
   });
 
+  it('closes the source when the mapping function rejects', async () => {
+    const { source, state } = makeSource();
+    const mapped = mapAsyncIterable(source, async (n) => {
+      if (n === 2) {
+        throw new Error('boom');
+      }
+      return n * 10;
+    });
+    const values: number[] = [];
+    await expect(
+      (async () => {
+        for await (const value of mapped) {
+          values.push(value);
+        }
+      })(),
+    ).rejects.toThrow('boom');
+    expect(values).toEqual([10]);
+    expect(state.cleanedUp).toBe(true);
+    expect(await source.next()).toEqual({ done: true, value: undefined });
+  });
+
+  it('reports the mapping error even if closing the source fails', async () => {
+    let returned = false;
+    const source: AsyncGenerator<number, void, void> = {
+      [Symbol.asyncIterator]: () => source,
+      [Symbol.asyncDispose]: async () => {},
+      async next() {
+        return { done: false, value: 1 };
+      },
+      async return() {
+        returned = true;
+        throw new Error('cleanup failed');
+      },
+      async throw(error: unknown) {
+        throw error;
+      },
+    };
+    const mapped = mapAsyncIterable(source, async () => {
+      throw new Error('boom');
+    });
+    await expect(mapped.next()).rejects.toThrow('boom');
+    expect(returned).toBe(true);
+  });
+
   it('forwards return() to the source when a consumer stops early', async () => {
     const { source, state } = makeSource();
     const mapped = mapAsyncIterable(source, async (n) => n * 10);

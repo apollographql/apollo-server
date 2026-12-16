@@ -21,7 +21,18 @@ export function mapAsyncIterable<T, U>(
       if (result.done) {
         return result;
       }
-      return { done: false, value: await fn(result.value) };
+      let value: U;
+      try {
+        value = await fn(result.value);
+      } catch (error) {
+        // Nobody reads past a failed mapping (a `for await` doesn't call
+        // `return()` when `next()` rejects), so close the source here: that is
+        // what lets `@stream` sources and deferred work clean up. The mapping
+        // error is the one to report, so a failure to close is ignored.
+        await iterator.return?.().catch(() => {});
+        throw error;
+      }
+      return { done: false, value };
     },
     async return() {
       await iterator.return?.();
