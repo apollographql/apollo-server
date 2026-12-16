@@ -395,6 +395,22 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
     ).filter(isDefined);
     executionListeners.reverse();
 
+    // If the user has provided a custom field resolver, attach it to the
+    // context so that the `wrapField` wrapper installed by
+    // `enablePluginsForSchemaResolvers` (in the `schemaInstrumentation`
+    // module) can still invoke it. Once a field has been wrapped, graphql-js
+    // sees a `resolve` on every field and ignores the `fieldResolver`
+    // execution argument, so we have to read it back from here.
+    if (internals.fieldResolver) {
+      Object.defineProperty(
+        requestContext.contextValue,
+        symbolUserFieldResolver,
+        {
+          value: internals.fieldResolver,
+        },
+      );
+    }
+
     if (executionListeners.some((l) => l.willResolveField)) {
       // Create a callback that will trigger the execution dispatcher's
       // `willResolveField` hook.  We will attach this to the context on a
@@ -410,20 +426,6 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
         symbolExecutionDispatcherWillResolveField,
         { value: invokeWillResolveField },
       );
-
-      // If the user has provided a custom field resolver, we will attach
-      // it to the context so we can still invoke it after we've wrapped the
-      // fields with `wrapField` within `enablePluginsForSchemaResolvers` of
-      // the `schemaInstrumentation` module.
-      if (internals.fieldResolver) {
-        Object.defineProperty(
-          requestContext.contextValue,
-          symbolUserFieldResolver,
-          {
-            value: internals.fieldResolver,
-          },
-        );
-      }
 
       // If the schema is already enabled, this is a no-op.  Otherwise, the
       // schema will be augmented so it is able to invoke willResolveField. Note

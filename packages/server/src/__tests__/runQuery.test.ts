@@ -24,6 +24,7 @@ import {
   HeaderMap,
 } from '../index.js';
 import { mockLogger } from './mockLogger.js';
+import { ApolloServerPluginCacheControlDisabled } from '../plugin/disabled/index.js';
 import { vi, describe, it, expect } from 'vitest';
 import { singleResult } from './ApolloServer.test.js';
 
@@ -806,6 +807,62 @@ describe('request pipeline life-cycle hooks', () => {
         expect(resultFromSchemaWithoutResolver.data).toEqual({
           testString: "I'm different, ya, I'm different.",
         });
+      });
+
+      it('uses the custom "fieldResolver" on requests without a willResolveField listener once the schema is instrumented', async () => {
+        const schema = new GraphQLSchema({
+          query: new GraphQLObjectType({
+            name: 'QueryType',
+            fields: {
+              testString: {
+                type: GraphQLString,
+              },
+            },
+          }),
+        });
+
+        // A plugin that only listens to willResolveField on some requests,
+        // like the inline trace plugin (only when the request asks for a
+        // trace) or usage reporting with `fieldLevelInstrumentation`.
+        let listenToFields = false;
+        const server = new ApolloServer({
+          schema,
+          fieldResolver: () => 'from the custom field resolver',
+          plugins: [
+            // The cache control plugin listens on every request, which would
+            // hide the problem.
+            ApolloServerPluginCacheControlDisabled(),
+            {
+              async requestDidStart() {
+                return {
+                  async executionDidStart() {
+                    return listenToFields
+                      ? { willResolveField: () => {} }
+                      : undefined;
+                  },
+                };
+              },
+            },
+          ],
+        });
+        await server.start();
+        const expected = { testString: 'from the custom field resolver' };
+        const run = async () =>
+          singleResult(
+            (await server.executeOperation({ query: '{ testString }' })).body,
+          ).data;
+
+        // Nothing has listened to willResolveField yet, so the schema is not
+        // instrumented and graphql-js applies the field resolver itself.
+        expect(await run()).toEqual(expected);
+        // This request instruments the schema, which stays instrumented.
+        listenToFields = true;
+        expect(await run()).toEqual(expected);
+        // Now every field has a `resolve` wrapper, so graphql-js no longer
+        // applies the field resolver; the wrapper has to.
+        listenToFields = false;
+        expect(await run()).toEqual(expected);
+        await server.stop();
       });
     });
   });
