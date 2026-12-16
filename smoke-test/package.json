@@ -5,7 +5,7 @@
   },
   "devDependencies": {
     "@jest/globals": "30.5.2",
-    "@rollup/plugin-commonjs": "29.1.1",
+    "@rollup/plugin-commonjs": "29.1.2",
     "@rollup/plugin-json": "6.2.0",
     "@rollup/plugin-node-resolve": "16.1.0",
     "@types/jest": "30.0.0",
