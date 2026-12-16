@@ -105,6 +105,18 @@ describe('ApolloServer construction', () => {
     );
   });
 
+  it('throws when passed the removed hideSchemaDetailsFromClientErrors option', () => {
+    expect(() => {
+      new ApolloServer({
+        typeDefs: 'type Query { x: ID }',
+        // @ts-expect-error: removed in Apollo Server 6
+        hideSchemaDetailsFromClientErrors: true,
+      });
+    }).toThrow(
+      'The `hideSchemaDetailsFromClientErrors` option was removed in Apollo Server 6. Use `validationOptions: { hideSuggestions: true }` instead.',
+    );
+  });
+
   it('throws when no schema configuration option is provided', () => {
     expect(() => {
       // @ts-expect-error

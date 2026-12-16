@@ -224,6 +224,17 @@ export class ApolloServer<in out TContext extends BaseContext = BaseContext> {
       );
     }
 
+    // The TypeScript types no longer include this option, but a config that
+    // isn't checked against them (JavaScript, or an object that isn't a literal
+    // where it meets the type) would otherwise silently lose the behavior it
+    // asks for.
+    if ('hideSchemaDetailsFromClientErrors' in config) {
+      throw new Error(
+        'The `hideSchemaDetailsFromClientErrors` option was removed in Apollo ' +
+          'Server 6. Use `validationOptions: { hideSuggestions: true }` instead.',
+      );
+    }
+
     const state: ServerState = config.gateway
       ? // ApolloServer has been initialized but we have not yet tried to load the
         // schema from the gateway. That will wait until `start()` or
