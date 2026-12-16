@@ -356,7 +356,15 @@ export async function runHttpQuery<TContext extends BaseContext>({
     // `@stream` sources suspended until `subsequentResults` is consumed or
     // returned. Nobody is going to consume it, so return it, which lets a
     // resolver's async iterator run its cleanup (eg, close a database cursor).
-    await graphQLResponse.body.subsequentResults.return();
+    // A cleanup that fails doesn't change the answer, which is about the
+    // client's accept header: log it and send the 406 anyway.
+    try {
+      await graphQLResponse.body.subsequentResults.return();
+    } catch (error) {
+      server.logger.warn(
+        `Error while closing the incremental delivery results of an operation whose response was rejected: ${error}`,
+      );
+    }
     throw new BadRequestError(message, {
       // Use 406 Not Accepted
       extensions: { http: { status: 406 } },

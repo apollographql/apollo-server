@@ -2317,6 +2317,37 @@ export function defineIntegrationTestSuiteHttpServerTests(
           expect(cleanedUp).toBe(true);
         });
 
+        it('still responds with a 406 when closing a @stream source fails', async () => {
+          const app = await createApp({
+            typeDefs: `#graphql
+              directive @stream(if: Boolean! = true, label: String, initialCount: Int! = 0) on FIELD
+              type Query {
+                testStrings: [String]
+              }
+            `,
+            resolvers: {
+              Query: {
+                testStrings: async function* () {
+                  try {
+                    yield 'it works';
+                    yield 'it works again';
+                  } finally {
+                    throw new Error('cleanup failed');
+                  }
+                },
+              },
+            },
+          });
+          const res = await request(app)
+            .post('/')
+            .set('accept', 'application/json')
+            .send({
+              query: '{ testStrings @stream(initialCount: 1) }',
+            });
+          expect(res.status).toEqual(406);
+          expect(res.body.errors[0].extensions.code).toBe('BAD_REQUEST');
+        });
+
         it.each([
           ['multipart/mixed; incrementalSpec=v0.2'],
           ['multipart/mixed; incrementalSpec=v0.2, application/json'],
