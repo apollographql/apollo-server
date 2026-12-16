@@ -384,6 +384,65 @@ describe('request pipeline life-cycle hooks', () => {
     });
   });
 
+  describe.each(['parsingDidStart', 'validationDidStart'] as const)(
+    '%s end hook',
+    (didStartHook) => {
+      it('is awaited before the request continues', async () => {
+        const callOrder: string[] = [];
+        const result = await runQuery(
+          {
+            schema,
+            plugins: [
+              {
+                async requestDidStart() {
+                  return {
+                    async [didStartHook]() {
+                      return async () => {
+                        await new Promise((resolve) => setTimeout(resolve, 10));
+                        callOrder.push('didEnd');
+                      };
+                    },
+                    async willSendResponse() {
+                      callOrder.push('willSendResponse');
+                    },
+                  };
+                },
+              },
+            ],
+          },
+          { query: '{ testString }' },
+        );
+        expect(result.errors).toBeUndefined();
+        expect(callOrder).toEqual(['didEnd', 'willSendResponse']);
+      });
+
+      it('rejecting fails the request rather than being unhandled', async () => {
+        await expect(
+          runQuery(
+            {
+              schema,
+              logger: mockLogger(),
+              plugins: [
+                {
+                  async requestDidStart() {
+                    return {
+                      async [didStartHook]() {
+                        return async () => {
+                          throw new Error('boom');
+                        };
+                      },
+                    };
+                  },
+                },
+              ],
+            },
+            { query: '{ testString }' },
+          ),
+        ).rejects.toThrow(/Internal server error/);
+      });
+    },
+  );
+
   describe('executionDidStart', () => {
     it('called when execution starts', async () => {
       const executionDidStart = vi.fn(async (_rc) => {});
