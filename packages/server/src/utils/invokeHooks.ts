@@ -14,9 +14,7 @@ export async function invokeDidStartHook<T, TEndHookArgs extends unknown[]>(
   didEndHooks.reverse();
 
   return async (...args: TEndHookArgs) => {
-    for (const didEndHook of didEndHooks) {
-      didEndHook(...args);
-    }
+    await Promise.all(didEndHooks.map((didEndHook) => didEndHook(...args)));
   };
 }
 
