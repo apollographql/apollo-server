@@ -10,7 +10,9 @@ describe('Typings: TContext inference', () => {
     });
 
     // HTTPApolloServer<BaseContext>
-    await startStandaloneServer(server, { listen: { port: 0 } });
+    await startStandaloneServer(server, {
+      listen: { port: 0, host: '127.0.0.1' },
+    });
     await server.stop();
   });
 
@@ -26,7 +28,7 @@ describe('Typings: TContext inference', () => {
       async context() {
         return { foo: 'bar' };
       },
-      listen: { port: 0 },
+      listen: { port: 0, host: '127.0.0.1' },
     });
     await server.stop();
   });
@@ -52,7 +54,7 @@ describe('Typings: TContext inference', () => {
       async context() {
         return { foo: 'bar' };
       },
-      listen: { port: 0 },
+      listen: { port: 0, host: '127.0.0.1' },
     });
     await server.stop();
   });
@@ -74,7 +76,9 @@ describe('Typings: TContext inference', () => {
     });
 
     // @ts-expect-error
-    await startStandaloneServer(server, { listen: { port: 0 } });
+    await startStandaloneServer(server, {
+      listen: { port: 0, host: '127.0.0.1' },
+    });
     await server.stop();
   });
 
@@ -99,7 +103,7 @@ describe('Typings: TContext inference', () => {
       async context() {
         return { notFoo: 'oops' };
       },
-      listen: { port: 0 },
+      listen: { port: 0, host: '127.0.0.1' },
     });
     await server.stop();
   });
@@ -135,7 +139,7 @@ describe('Configuration', () => {
       },
     });
     const { url } = await startStandaloneServer(server, {
-      listen: { port: 0 },
+      listen: { port: 0, host: '127.0.0.1' },
     });
     try {
       const controller = new AbortController();
@@ -165,7 +169,7 @@ describe('Configuration', () => {
     });
 
     const { url } = await startStandaloneServer(server, {
-      listen: { port: 0 },
+      listen: { port: 0, host: '127.0.0.1' },
     });
 
     const excessivelyLargeBody = JSON.stringify({
@@ -219,7 +223,7 @@ describe('Configuration', () => {
         },
       });
       const { url } = await startStandaloneServer(server, {
-        listen: { port: 0 },
+        listen: { port: 0, host: '127.0.0.1' },
       });
       const result = await fetch(url, {
         method: 'POST',
@@ -306,7 +310,7 @@ describe('Configuration', () => {
         },
       });
       const { url } = await startStandaloneServer(server, {
-        listen: { port: 0 },
+        listen: { port: 0, host: '127.0.0.1' },
       });
       const result = await fetch(url, {
         method: 'POST',

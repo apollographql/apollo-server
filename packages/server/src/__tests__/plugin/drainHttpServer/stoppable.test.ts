@@ -37,6 +37,9 @@ import path from 'path';
 import type { AddressInfo } from 'net';
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import resolvable, { type Resolvable } from '../../../utils/resolvable.js';
+// Only valid once the server has emitted 'listening'. (The servers below
+// bind 127.0.0.1 explicitly, which makes `listen` resolve the host
+// asynchronously, so `address()` is null until then.)
 function port(s: http.Server) {
   return (s.address() as AddressInfo).port;
 }
@@ -136,18 +139,18 @@ Object.keys(schemes).forEach((schemeName) => {
       it('without keep-alive connections', async () => {
         let closed = 0;
         server.on('close', () => closed++);
-        server.listen(0);
-        const p = port(server);
+        server.listen(0, '127.0.0.1');
         await once(server, 'listening');
+        const p = port(server);
         const res1 = await request(
-          `${schemeName}://localhost:${p}`,
+          `${schemeName}://127.0.0.1:${p}`,
           scheme.agent(),
         );
         const text1 = await res1.text();
         expect(text1).toBe('hello');
         server.close();
         const err = await failure(
-          request(`${schemeName}://localhost:${p}`, scheme.agent()),
+          request(`${schemeName}://127.0.0.1:${p}`, scheme.agent()),
         );
         expect(err.code).toMatch(/ECONNREFUSED/);
         expect(closed).toBe(1);
@@ -157,11 +160,11 @@ Object.keys(schemes).forEach((schemeName) => {
         let closed = 0;
 
         server.on('close', () => closed++);
-        server.listen(0);
-        const p = port(server);
+        server.listen(0, '127.0.0.1');
         await once(server, 'listening');
+        const p = port(server);
         const res1 = await request(
-          `${schemeName}://localhost:${p}`,
+          `${schemeName}://127.0.0.1:${p}`,
           scheme.agent({ keepAlive: true }),
         );
         const text1 = await res1.text();
@@ -169,7 +172,7 @@ Object.keys(schemes).forEach((schemeName) => {
         server.close();
         const err = await failure(
           request(
-            `${schemeName}://localhost:${p}`,
+            `${schemeName}://127.0.0.1:${p}`,
             scheme.agent({ keepAlive: true }),
           ),
         );
@@ -193,11 +196,14 @@ Object.keys(schemes).forEach((schemeName) => {
         // after 100ms so the test can finish.
         server.setTimeout(100);
 
-        server.listen(0);
+        server.listen(0, '127.0.0.1');
+
+        await once(server, 'listening');
+
         const p = port(server);
 
         const response = await request(
-          `${schemeName}://localhost:${p}`,
+          `${schemeName}://127.0.0.1:${p}`,
           scheme.agent({ keepAlive: true }),
         );
         // ensure we got the headers, etc.
@@ -223,18 +229,18 @@ Object.keys(schemes).forEach((schemeName) => {
         const stopper = new Stopper(server);
 
         server.on('close', () => closed++);
-        server.listen(0);
-        const p = port(server);
+        server.listen(0, '127.0.0.1');
         await once(server, 'listening');
+        const p = port(server);
         const res1 = await request(
-          `${schemeName}://localhost:${p}`,
+          `${schemeName}://127.0.0.1:${p}`,
           scheme.agent(),
         );
         const text1 = await res1.text();
         expect(text1).toBe('hello');
         const gracefully = await stopper.stop();
         const err = await failure(
-          request(`${schemeName}://localhost:${p}`, scheme.agent()),
+          request(`${schemeName}://127.0.0.1:${p}`, scheme.agent()),
         );
         expect(err.code).toMatch(/ECONNREFUSED/);
         expect(closed).toBe(1);
@@ -247,11 +253,11 @@ Object.keys(schemes).forEach((schemeName) => {
         const stopper = new Stopper(server);
 
         server.on('close', () => closed++);
-        server.listen(0);
-        const p = port(server);
+        server.listen(0, '127.0.0.1');
         await once(server, 'listening');
+        const p = port(server);
         const res1 = await request(
-          `${schemeName}://localhost:${p}`,
+          `${schemeName}://127.0.0.1:${p}`,
           scheme.agent({ keepAlive: true }),
         );
         const text1 = await res1.text();
@@ -259,7 +265,7 @@ Object.keys(schemes).forEach((schemeName) => {
         const gracefully = await stopper.stop();
         const err = await failure(
           request(
-            `${schemeName}://localhost:${p}`,
+            `${schemeName}://127.0.0.1:${p}`,
             scheme.agent({ keepAlive: true }),
           ),
         );
@@ -278,17 +284,17 @@ Object.keys(schemes).forEach((schemeName) => {
         res.write('hi'); // note lack of end()!
       });
       const stopper = new Stopper(server);
-      server.listen(0);
-      const p = port(server);
+      server.listen(0, '127.0.0.1');
       await once(server, 'listening');
+      const p = port(server);
       // Send two requests and wait to receive headers.
       await Promise.all([
         request(
-          `${schemeName}://localhost:${p}`,
+          `${schemeName}://127.0.0.1:${p}`,
           scheme.agent({ keepAlive: true }),
         ),
         request(
-          `${schemeName}://localhost:${p}`,
+          `${schemeName}://127.0.0.1:${p}`,
           scheme.agent({ keepAlive: true }),
         ),
       ]);
@@ -346,13 +352,13 @@ Object.keys(schemes).forEach((schemeName) => {
         );
       });
       const stopper = new Stopper(server);
-      server.listen(0);
-      const p = port(server);
+      server.listen(0, '127.0.0.1');
       await once(server, 'listening');
+      const p = port(server);
       const responses = await Promise.all(
         [1, 2, 3].map(() =>
           request(
-            `${schemeName}://localhost:${p}`,
+            `${schemeName}://127.0.0.1:${p}`,
             scheme.agent({ keepAlive: true }),
           ),
         ),
@@ -380,16 +386,16 @@ Object.keys(schemes).forEach((schemeName) => {
       });
       const stopper = new Stopper(server);
 
-      server.listen(0);
-      const p = port(server);
+      server.listen(0, '127.0.0.1');
       await once(server, 'listening');
+      const p = port(server);
       const res = await Promise.all([
         request(
-          `${schemeName}://localhost:${p}/b250`,
+          `${schemeName}://127.0.0.1:${p}/b250`,
           scheme.agent({ keepAlive: true }),
         ),
         request(
-          `${schemeName}://localhost:${p}/b500`,
+          `${schemeName}://127.0.0.1:${p}/b500`,
           scheme.agent({ keepAlive: true }),
         ),
       ]);
@@ -438,11 +444,12 @@ Object.keys(schemes).forEach((schemeName) => {
           await stopper.stop();
         });
         stopper = new Stopper(server);
-        server.listen(0);
+        server.listen(0, '127.0.0.1');
+        await once(server, 'listening');
         const p = port(server);
 
         const res = await request(
-          `${schemeName}://localhost:${p}/`,
+          `${schemeName}://127.0.0.1:${p}/`,
           scheme.agent({ keepAlive: true }),
         );
         let gotBody = false;

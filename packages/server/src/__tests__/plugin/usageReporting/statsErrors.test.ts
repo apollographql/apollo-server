@@ -606,7 +606,7 @@ function getGatewayServer(
 
 async function startServer(server: ApolloServer) {
   const { url } = await startStandaloneServer(server, {
-    listen: { port: 0 },
+    listen: { port: 0, host: '127.0.0.1' },
   });
   return url;
 }
