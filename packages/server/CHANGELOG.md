@@ -1,5 +1,31 @@
 # @apollo/server
 
+## 6.0.1
+
+### Patch Changes
+
+- [#8328](https://github.com/apollographql/apollo-server/pull/8328) [`ffdab44`](https://github.com/apollographql/apollo-server/commit/ffdab449a1a98649dafe13e242a7d2c3c63e3853) Thanks [@glasser](https://github.com/glasser)! - `new ApolloServer()` now throws if it is passed the `hideSchemaDetailsFromClientErrors` option, which was removed in Apollo Server 6 in favor of `validationOptions: { hideSuggestions: true }`.
+
+- [#8333](https://github.com/apollographql/apollo-server/pull/8333) [`1e2b9fb`](https://github.com/apollographql/apollo-server/commit/1e2b9fb04a6dc5c3c337af35d63527f06829912e) Thanks [@glasser](https://github.com/glasser)! - An error thrown by a plugin's `willResolveField` end hook is now logged with the server's logger instead of becoming an unhandled promise rejection (for fields with asynchronous resolvers) or a field error (for fields with synchronous resolvers).
+
+- [#8325](https://github.com/apollographql/apollo-server/pull/8325) [`6d41e99`](https://github.com/apollographql/apollo-server/commit/6d41e99129f56c5e67525ab5a651610469f75f95) Thanks [@glasser](https://github.com/glasser)! - When a plugin's `willSendSubsequentPayload` or `didEncounterSubsequentErrors` hook throws while an incremental delivery response is being written, Apollo Server now closes the operation's `@stream` sources and pending deferred work before the error propagates, instead of leaving them open.
+  
+  Similarly, the subscription callback plugin now logs rather than crashes the process when closing a subscription's source fails, or when a `complete` request for a subscription that failed to start cannot be delivered to the router after retries.
+  
+  An operation in a batched HTTP request whose response would be incremental (because it uses `@defer` or `@stream`) is now rejected with a 400 error rather than an internal error, and its `@stream` sources are closed rather than left suspended.
+
+- [#8321](https://github.com/apollographql/apollo-server/pull/8321) [`21c66db`](https://github.com/apollographql/apollo-server/commit/21c66db5cb2edb0e13785950a1df860bea2f10fb) Thanks [@glasser](https://github.com/glasser)! - Bring internal dependencies to their latest versions.
+
+- [#8329](https://github.com/apollographql/apollo-server/pull/8329) [`1e52359`](https://github.com/apollographql/apollo-server/commit/1e52359392598c3ff6e94b33ebcbfeb95ea72993) Thanks [@glasser](https://github.com/glasser)! - Fix a bug where a call to `server.stop()` made while another `stop()` call was still in progress might never resolve.
+
+- [#8336](https://github.com/apollographql/apollo-server/pull/8336) [`095302a`](https://github.com/apollographql/apollo-server/commit/095302adcfd880e6618cbdd996d620f781096d6a) Thanks [@glasser](https://github.com/glasser)! - A request whose `extensions.persistedQuery.sha256Hash` is not a 64-character hexadecimal string is now rejected with a 400 `BAD_REQUEST` error instead of being looked up in the persisted query cache.
+
+- [#8332](https://github.com/apollographql/apollo-server/pull/8332) [`294dc30`](https://github.com/apollographql/apollo-server/commit/294dc30ea25409af73cb79dd27835bbe42bc9c00) Thanks [@glasser](https://github.com/glasser)! - Fixes an issue where the embedded Explorer and Sandbox landing pages would fail to function if they contained multiple instances of certain punctuation.
+
+- [#8330](https://github.com/apollographql/apollo-server/pull/8330) [`dd9370d`](https://github.com/apollographql/apollo-server/commit/dd9370dbd0f884bcf8eb6911224e3416f82afa8a) Thanks [@glasser](https://github.com/glasser)! - The end hooks returned from the `parsingDidStart` and `validationDidStart` plugin hooks are now awaited (fixing a regression from Apollo Server v4.0.0). A rejection from one of these hooks now fails the request instead of causing an unhandled promise rejection. They still run in parallel.
+
+- [#8327](https://github.com/apollographql/apollo-server/pull/8327) [`c81b2e1`](https://github.com/apollographql/apollo-server/commit/c81b2e143611f93dada50f9e2c75465904149b2a) Thanks [@glasser](https://github.com/glasser)! - Fix bug where the `fieldResolver` option would not always work if an installed plugin sometimes intercepts the `willResolveField` event and sometimes doesn't.
+
 ## 6.0.0
 
 ### BREAKING CHANGES
