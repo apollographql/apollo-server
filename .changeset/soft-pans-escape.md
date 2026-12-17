@@ -2,4 +2,4 @@
 '@apollo/server': patch
 ---
 
-The embedded Explorer and Sandbox landing pages now escape every `<`, `>`, `&` and `'` in their configuration, not just the first occurrence of each.
+Fixes an issue where the embedded Explorer and Sandbox landing pages would fail to function if they contained multiple instances of certain punctuation.
