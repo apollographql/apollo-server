@@ -1,5 +1,11 @@
 # @apollo/server
 
+## 5.5.5
+
+### Patch Changes
+
+- [#8323](https://github.com/apollographql/apollo-server/pull/8323) [`1223ec3`](https://github.com/apollographql/apollo-server/commit/1223ec3c0445e38b89444f0b83e9d58674262920) Thanks [@glasser](https://github.com/glasser)! - Bring internal dependencies to their latest versions.
+
 ## 5.5.4
 
 ### Patch Changes
