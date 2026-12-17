@@ -38,6 +38,18 @@ export default defineConfig({
           'index.ts',
         ),
       },
+      // Same for the integration test suite, so that running Vitest directly
+      // (or in watch mode) tests the suite's current sources rather than
+      // whatever `npm run compile` last wrote to its dist/.
+      {
+        find: /^@apollo\/server-integration-testsuite$/,
+        replacement: path.join(
+          packagesDir,
+          'integration-testsuite',
+          'src',
+          'index.ts',
+        ),
+      },
     ],
   },
   ssr: {
