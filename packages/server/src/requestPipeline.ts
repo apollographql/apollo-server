@@ -417,9 +417,26 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
       // symbol so it can be invoked by our `wrapField` method during execution.
       const invokeWillResolveField: GraphQLRequestExecutionListener<TContext>['willResolveField'] =
         (...args) =>
-          invokeSyncDidStartHook(executionListeners, (l) =>
-            l.willResolveField?.(...args),
-          );
+          invokeSyncDidStartHook(executionListeners, (l) => {
+            const didResolveField = l.willResolveField?.(...args);
+            if (typeof didResolveField !== 'function') {
+              return;
+            }
+            // The end hook runs after the field has resolved, often from a
+            // promise callback that nothing awaits, so an error thrown from it
+            // can't be reported through the field's result. Log it instead of
+            // letting it become an unhandled rejection (or, for a synchronous
+            // resolver, a confusing field error).
+            return (...endArgs) => {
+              try {
+                didResolveField(...endArgs);
+              } catch (e) {
+                requestContext.logger.error(
+                  `A plugin's willResolveField end hook threw: ${ensureError(e).message}`,
+                );
+              }
+            };
+          });
 
       Object.defineProperty(
         requestContext.contextValue,
