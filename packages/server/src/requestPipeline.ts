@@ -134,7 +134,15 @@ export async function processGraphQLRequest<TContext extends BaseContext>(
       ]);
     }
 
-    queryHash = extensions.persistedQuery.sha256Hash;
+    const { sha256Hash } = extensions.persistedQuery;
+    if (typeof sha256Hash !== 'string' || !/^[0-9a-f]{64}$/i.test(sha256Hash)) {
+      return await sendErrorResponse([
+        new BadRequestError(
+          'Persisted query `sha256Hash` must be a 64-character hexadecimal string',
+        ),
+      ]);
+    }
+    queryHash = sha256Hash;
 
     if (query === undefined) {
       query = await internals.persistedQueries.cache.get(queryHash);

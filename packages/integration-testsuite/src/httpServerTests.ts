@@ -2742,8 +2742,8 @@ content-type: application/json; charset=utf-8\r
             extensions: JSON.stringify({
               persistedQuery: {
                 version: 1,
-                // Sha intentionally wrong.
-                sha256Hash: extensions.persistedQuery.sha256Hash.substr(0, 5),
+                // Sha intentionally wrong (but well-formed).
+                sha256Hash: 'a'.repeat(64),
               },
             }),
           });
@@ -2766,6 +2766,36 @@ content-type: application/json; charset=utf-8\r
             ]),
           }),
         );
+
+        expect(didResolveSource).not.toHaveBeenCalled();
+      });
+
+      it('errors when hash is malformed', async () => {
+        const app = await createApqApp();
+
+        const result = await request(app)
+          .get('/')
+          .set('apollo-require-preflight', 't')
+          .query({
+            extensions: JSON.stringify({
+              persistedQuery: {
+                version: 1,
+                // Not a 64-character hex string.
+                sha256Hash: extensions.persistedQuery.sha256Hash.substr(0, 5),
+              },
+            }),
+          });
+
+        expect(result).toMatchObject({
+          status: 400,
+          // Different integrations' response text varies in format.
+          text: expect.stringContaining(
+            'Persisted query `sha256Hash` must be a 64-character hexadecimal string',
+          ),
+          req: expect.objectContaining({
+            method: 'GET',
+          }),
+        });
 
         expect(didResolveSource).not.toHaveBeenCalled();
       });
@@ -2920,7 +2950,8 @@ content-type: application/json; charset=utf-8\r
             extensions: {
               persistedQuery: {
                 version: 1,
-                sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                sha256Hash:
+                  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
               },
             },
             query,

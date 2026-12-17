@@ -2388,7 +2388,8 @@ content-type: application/json; charset=utf-8\r
             extensions: {
               persistedQuery: {
                 version: 1,
-                sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                sha256Hash:
+                  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
               },
             },
             query: TEST_STRING_QUERY,
