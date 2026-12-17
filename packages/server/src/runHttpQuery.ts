@@ -1,3 +1,4 @@
+import type { Logger } from '@apollo/utils.logger';
 import type {
   BaseContext,
   GraphQLRequest,
@@ -284,6 +285,20 @@ export async function runHttpQuery<TContext extends BaseContext>({
     };
   }
 
+  if (sharedResponseHTTPGraphQLHead !== null) {
+    // The response to a batched HTTP request is a single JSON array, which
+    // can't carry a multipart incremental delivery response for one of its
+    // operations. We only find this out after execution, since the operation
+    // is valid and ran like any other.
+    await closeAbandonedIncrementalResults(
+      server.logger,
+      graphQLResponse.body.subsequentResults,
+    );
+    throw new BadRequestError(
+      'Incremental delivery is not implemented for batch requests',
+    );
+  }
+
   // Note that incremental delivery is not yet part of the official GraphQL
   // spec. We are implementing a proposed version of the spec, and require
   // clients to explicitly state `incrementalSpec=v0.2`. Once incremental
@@ -352,19 +367,10 @@ export async function runHttpQuery<TContext extends BaseContext>({
         'the client does not accept multipart/mixed HTTP responses.' +
         suffix;
     }
-    // Execution has already happened, and graphql leaves the operation's
-    // `@stream` sources suspended until `subsequentResults` is consumed or
-    // returned. Nobody is going to consume it, so return it, which lets a
-    // resolver's async iterator run its cleanup (eg, close a database cursor).
-    // A cleanup that fails doesn't change the answer, which is about the
-    // client's accept header: log it and send the 406 anyway.
-    try {
-      await graphQLResponse.body.subsequentResults.return();
-    } catch (error) {
-      server.logger.warn(
-        `Error while closing the incremental delivery results of an operation whose response was rejected: ${error}`,
-      );
-    }
+    await closeAbandonedIncrementalResults(
+      server.logger,
+      graphQLResponse.body.subsequentResults,
+    );
     throw new BadRequestError(message, {
       // Use 406 Not Accepted
       extensions: { http: { status: 406 } },
@@ -450,5 +456,25 @@ export function mergeHTTPGraphQLHead(
       // catch that case as long as target.headers is a HeaderMap.
       target.headers.set(name, value);
     }
+  }
+}
+
+// Called when an operation produced an incremental delivery response that we
+// are about to reject rather than write. Execution has already happened, and
+// graphql leaves the operation's `@stream` sources suspended until
+// `subsequentResults` is consumed or returned. Nobody is going to consume it,
+// so return it, which lets a resolver's async iterator run its cleanup (eg,
+// close a database cursor). A cleanup that fails doesn't change the answer the
+// client gets: log it and send the error anyway.
+async function closeAbandonedIncrementalResults(
+  logger: Logger,
+  subsequentResults: { return(): Promise<unknown> },
+) {
+  try {
+    await subsequentResults.return();
+  } catch (error) {
+    logger.warn(
+      `Error while closing the incremental delivery results of an operation whose response was rejected: ${error}`,
+    );
   }
 }
