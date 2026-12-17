@@ -1,5 +1,12 @@
 # @apollo/server-integration-testsuite
 
+## 6.0.1
+
+### Patch Changes
+
+- Updated dependencies [[`ffdab44`](https://github.com/apollographql/apollo-server/commit/ffdab449a1a98649dafe13e242a7d2c3c63e3853), [`1e2b9fb`](https://github.com/apollographql/apollo-server/commit/1e2b9fb04a6dc5c3c337af35d63527f06829912e), [`6d41e99`](https://github.com/apollographql/apollo-server/commit/6d41e99129f56c5e67525ab5a651610469f75f95), [`21c66db`](https://github.com/apollographql/apollo-server/commit/21c66db5cb2edb0e13785950a1df860bea2f10fb), [`1e52359`](https://github.com/apollographql/apollo-server/commit/1e52359392598c3ff6e94b33ebcbfeb95ea72993), [`095302a`](https://github.com/apollographql/apollo-server/commit/095302adcfd880e6618cbdd996d620f781096d6a), [`294dc30`](https://github.com/apollographql/apollo-server/commit/294dc30ea25409af73cb79dd27835bbe42bc9c00), [`dd9370d`](https://github.com/apollographql/apollo-server/commit/dd9370dbd0f884bcf8eb6911224e3416f82afa8a), [`c81b2e1`](https://github.com/apollographql/apollo-server/commit/c81b2e143611f93dada50f9e2c75465904149b2a)]:
+  - @apollo/server@6.0.1
+
 ## 6.0.0
 
 v6.0.0 corresponds to the matching version of `@apollo/server` and contains changes related to Apollo Server 6's new functionality, in addition to the test-suite-specific changes below.
