@@ -135,12 +135,16 @@ export function ApolloServerPluginSubscriptionCallback(
               `Programming error: graphql-js subscribe() threw unexpectedly! Please report this bug to Apollo. The error was: ${e}`,
               id,
             );
-            subscriptionManager.completeRequest({
-              errors: [graphqlError],
-              callbackUrl,
-              id,
-              verifier,
-            });
+            try {
+              await subscriptionManager.completeRequest({
+                errors: [graphqlError],
+                callbackUrl,
+                id,
+                verifier,
+              });
+            } catch (e) {
+              logger?.error(`\`complete\` request failed: ${e}`, id);
+            }
             return;
           }
 
@@ -155,15 +159,16 @@ export function ApolloServerPluginSubscriptionCallback(
             );
 
             try {
-              subscriptionManager.completeRequest({
+              await subscriptionManager.completeRequest({
                 errors: subscription.errors,
                 callbackUrl,
                 id,
                 verifier,
               });
             } catch (e) {
-              // TODO: not sure how to best handle a failed "completion with
-              // errors" request outside of retrying.
+              // `completeRequest` has already retried; there's nothing more to
+              // do than log. The router will consider the subscription
+              // terminated once heartbeats stop.
               logger?.error(`\`complete\` request failed: ${e}`, id);
             }
           } else if (isAsyncIterable(subscription)) {
@@ -534,7 +539,15 @@ class SubscriptionManager {
     const { subscription, heartbeat } = subscriptionInfo;
     if (subscription) {
       subscription.cancelled = true;
-      subscription.asyncIter?.return();
+      // Closing the source is best-effort: a failure here is not something we
+      // can act on, and nobody awaits this, so it must not become an unhandled
+      // rejection.
+      subscription.asyncIter?.return().catch((e) => {
+        this.logger?.warn(
+          `Error while closing the subscription's async iterator: ${ensureError(e).message}`,
+          id,
+        );
+      });
     }
     // cleanup heartbeat for subscription
     if (heartbeat) {
