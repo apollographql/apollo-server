@@ -54,6 +54,8 @@ async function runBatchedHttpQuery<TContext extends BaseContext>({
       });
 
       if (response.body.kind === 'chunked') {
+        // runHttpQuery rejects an incremental response for an operation in a
+        // batch (with a 400) before it gets here, so this shouldn't happen.
         throw Error(
           'Incremental delivery is not implemented for batch requests',
         );
