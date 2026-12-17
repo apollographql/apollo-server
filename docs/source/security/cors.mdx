@@ -39,6 +39,8 @@ Cross-Origin Resource Sharing is the mechanism that allows a web page to share r
 
 Note that both SOP and CORS are related to [_browser_ security](https://developer.mozilla.org/en-US/docs/Web/Security#security-related_glossary_terms). Neither prevents _other_ types of software from requesting resources from your server.
 
+Also note that CORS governs HTTP requests; it doesn't apply to WebSocket connections, like those used for [subscriptions](../data/subscriptions), so a CORS configuration doesn't restrict which origins can open a WebSocket connection to your server. For more information, go to [Validating the WebSocket `Origin`](../data/subscriptions#validating-the-websocket-origin).
+
 ## Choosing CORS options for your project
 
 When thinking about configuring CORS for your application, there are two main settings to consider:
@@ -183,6 +185,8 @@ For examples of sending cookies and authorization headers from Apollo Client, se
 ## Preventing Cross-Site Request Forgery (CSRF)
 
 > By default, Apollo Server ships with a feature protecting from CSRF and XS-Search attacks. If you want to disable this recommended security feature, pass `csrfPrevention: false` to the `ApolloServer` constructor.
+
+> CSRF prevention covers **HTTP requests only**. It does not apply to the WebSocket transport, such as a `graphql-ws` subscription server that you run alongside Apollo Server. If you authenticate subscriptions with cookies, you should [validate the `Origin` of WebSocket connections](../data/subscriptions#validating-the-websocket-origin).
 
 Your server's CORS policy enables you to control which websites can talk to your server. In most cases, the browser checks your server's CORS policy by sending a [preflight request](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request) before sending the actual operation. This is a separate HTTP request. Unlike most HTTP requests (which use the `GET` or `POST` method), this request uses a method called `OPTIONS`. The browser sends an `Origin` header, along with some other headers that start with `Access-Control-`. These headers describe the kind of request that the potentially untrusted JavaScript wants to make. Your server returns a response with `Access-Control-*` headers describing its policies (as described above), and the browser uses that response to decide whether it's OK to send the real request. Processing the `OPTIONS` preflight request never actually executes GraphQL operations.
 
