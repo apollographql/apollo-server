@@ -2,6 +2,7 @@ import {
   type DocumentNode,
   type FormattedExecutionResult,
   GraphQLInt,
+  GraphQLList,
   GraphQLNonNull,
   GraphQLObjectType,
   GraphQLSchema,
@@ -534,6 +535,57 @@ describe('request pipeline life-cycle hooks', () => {
     });
 
     describe('willResolveField', () => {
+      describe('end hook that throws', () => {
+        const schema = new GraphQLSchema({
+          query: new GraphQLObjectType({
+            name: 'QueryType',
+            fields: {
+              sync: { type: GraphQLString, resolve: () => 'sync' },
+              async: { type: GraphQLString, resolve: async () => 'async' },
+              list: {
+                type: new GraphQLList(GraphQLString),
+                resolve: () => [Promise.resolve('a'), 'b'],
+              },
+            },
+          }),
+        });
+        const plugin = {
+          async requestDidStart() {
+            return {
+              async executionDidStart() {
+                return {
+                  willResolveField() {
+                    return () => {
+                      throw new Error('end hook failed');
+                    };
+                  },
+                };
+              },
+            };
+          },
+        };
+
+        it.each([
+          ['sync', 'sync'],
+          ['async', 'async'],
+          ['list', ['a', 'b']],
+        ])(
+          'is logged rather than failing the %s field or the process',
+          async (field, expected) => {
+            const logger = mockLogger();
+            const result = await runQuery(
+              { schema, logger, plugins: [plugin] },
+              { query: `{ ${field} }` },
+            );
+            expect(result.errors).toBeUndefined();
+            expect(result.data).toEqual({ [field]: expected });
+            expect(logger.error).toHaveBeenCalledWith(
+              "A plugin's willResolveField end hook threw: end hook failed",
+            );
+          },
+        );
+      });
+
       it('called when resolving a field starts', async () => {
         const willResolveField = vi.fn((_frp) => {});
         const executionDidEnd = vi.fn(async (_rc) => {});

@@ -6,6 +6,7 @@ import {
   type ApolloServerPluginCacheControlOptions,
 } from '../../../plugin/cacheControl/index.js';
 import { expect } from 'vitest';
+import { mockLogger } from '../../mockLogger.js';
 
 export async function collectCacheControlHintsAndPolicyIfCacheable(
   schema: GraphQLSchema,
@@ -16,8 +17,13 @@ export async function collectCacheControlHintsAndPolicyIfCacheable(
   policyIfCacheable: Required<CacheHint> | null;
 }> {
   const cacheHints = new Map<string, CacheHint>();
+  // The plugin's `__testing__cacheHints` assertions throw from its
+  // willResolveField end hook, which the server logs rather than
+  // propagates; check the log so that they still fail the test.
+  const logger = mockLogger();
   const server = new ApolloServer({
     schema,
+    logger,
     plugins: [
       ApolloServerPluginCacheControl({
         ...options,
@@ -51,6 +57,7 @@ export async function collectCacheControlHintsAndPolicyIfCacheable(
   }
 
   expect(response.body.singleResult.errors).toBeUndefined();
+  expect(logger.error).not.toHaveBeenCalled();
 
   return {
     hints: cacheHints,
