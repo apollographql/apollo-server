@@ -1008,6 +1008,56 @@ describe('SubscriptionCallbackPlugin', () => {
           `);
   });
 
+  it('logs rather than rejects when closing the source fails on router termination', async () => {
+    const server = await startSubscriptionServer({ logger });
+
+    mockRouterCheckResponse();
+
+    const result = await server.executeHTTPGraphQLRequest(
+      buildHTTPGraphQLRequest({
+        body: {
+          query: `#graphql
+            subscription {
+              closeFails
+            }
+          `,
+          extensions: {
+            subscription: {
+              callbackUrl: 'http://mock-router-url.com',
+              subscriptionId: '1234-cats',
+              verifier: 'my-verifier-token',
+              heartbeatIntervalMs: 0,
+            },
+          },
+        },
+      }),
+    );
+    expect(result.status).toEqual(200);
+
+    // The router answers the first `next` with a 404, which terminates the
+    // subscription and closes its source. The source rejects when closed.
+    const terminationResponse = mockRouterNextResponse({
+      statusCode: 404,
+      payload: { closeFails: 1 },
+    });
+    await terminationResponse;
+    // The 404 is processed after the mock has replied, and the rejected close
+    // settles a few ticks after that.
+    const expectedWarning =
+      "WARN: SubscriptionManager[1234-cats]: Error while closing the subscription's async iterator: could not unsubscribe";
+    for (
+      let i = 0;
+      i < 200 && !logger.orderOfOperations.includes(expectedWarning);
+      i++
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+
+    await server.stop();
+
+    expect(logger.orderOfOperations).toContain(expectedWarning);
+  });
+
   it('sends a `complete` when a subscription terminates successfully', async () => {
     const server = await startSubscriptionServer({ logger });
 
@@ -1203,6 +1253,53 @@ describe('SubscriptionCallbackPlugin', () => {
               `);
     });
 
+    it('logs when the `complete` for a failed subscription cannot be delivered', async () => {
+      const server = await startSubscriptionServer({ logger });
+
+      mockRouterCheckResponse();
+
+      // The initial request plus 5 retries all fail.
+      const errors = [
+        {
+          message:
+            'The subscription field "invalidSubscriptionField" is not defined.',
+          locations: [{ line: 3, column: 15 }],
+        },
+      ];
+      const completeRequests = Promise.all(
+        Array.from({ length: 6 }, () =>
+          mockRouterCompleteResponse({ errors, statusCode: 500 }),
+        ),
+      );
+
+      const response = await server.executeHTTPGraphQLRequest(
+        buildHTTPGraphQLRequest({
+          body: {
+            query: `#graphql
+            subscription {
+              invalidSubscriptionField
+            }
+          `,
+            extensions: {
+              subscription: {
+                callbackUrl: 'http://mock-router-url.com',
+                subscriptionId: '1234-cats',
+                verifier: 'my-verifier-token',
+                heartbeatIntervalMs: 0,
+              },
+            },
+          },
+        }),
+      );
+      expect(response.status).toEqual(400);
+      await completeRequests;
+      await server.stop();
+
+      expect(logger.orderOfOperations).toContain(
+        'ERROR: SubscriptionCallback[1234-cats]: `complete` request failed: Error: `complete` request failed with unexpected status code: 500',
+      );
+    });
+
     it('encounters errors on subscription', async () => {
       const server = await startSubscriptionServer({ logger });
 
@@ -1272,11 +1369,11 @@ describe('SubscriptionCallbackPlugin', () => {
         	The subscription field "invalidSubscriptionField" is not defined.
         ]",
           "SubscriptionManager[1234-cats]: Sending \`complete\` request to router with errors",
+          "SubscriptionManager[1234-cats]: \`complete\` request successful",
           "SubscriptionCallback[1234-cats]: Responding to original subscription request",
           "SubscriptionManager: Sending \`check\` request to http://mock-router-url.com for ID: 1234-cats",
           "SubscriptionManager: Heartbeat received response for ID: 1234-cats",
           "SubscriptionManager: Heartbeat request successful, ID: 1234-cats",
-          "SubscriptionManager[1234-cats]: \`complete\` request successful",
           "SubscriptionCallback: Server is shutting down. Cleaning up outstanding subscriptions and heartbeat intervals",
           "SubscriptionCallback: Successfully cleaned up outstanding subscriptions and heartbeat intervals.",
         ]
@@ -2020,6 +2117,7 @@ async function startSubscriptionServer(
         count: Int
         terminatesSuccessfully: Boolean
         throwsError: Int
+        closeFails: Int
       }
     `,
     resolvers: {
@@ -2060,6 +2158,29 @@ async function startSubscriptionServer(
                   throw new Error(
                     "The subscription generator didn't catch this!",
                   );
+                },
+              };
+            },
+          }),
+        },
+        // A source that keeps producing after it has been asked to close, and
+        // whose close rejects. (A source that stops producing when closed is
+        // closed once by graphql-js, which ignores the failure.)
+        closeFails: {
+          subscribe: () => ({
+            [Symbol.asyncIterator]() {
+              let i = 0;
+              return {
+                next: () =>
+                  new Promise((resolve) =>
+                    setTimeout(
+                      () =>
+                        resolve({ value: { closeFails: ++i }, done: false }),
+                      10,
+                    ),
+                  ),
+                return: async () => {
+                  throw new Error('could not unsubscribe');
                 },
               };
             },
