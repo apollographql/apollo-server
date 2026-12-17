@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import type { GatewayInterface } from '@apollo/server-gateway-interface';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import { describe, expect, it, vi } from 'vitest';
@@ -115,6 +116,59 @@ describe('ApolloServer construction', () => {
     }).toThrow(
       'The `hideSchemaDetailsFromClientErrors` option was removed in Apollo Server 6. Use `validationOptions: { hideSuggestions: true }` instead.',
     );
+  });
+
+  describe('persisted query sha256Hash validation', () => {
+    const query = '{ hello }';
+    const hash = createHash('sha256').update(query).digest('hex');
+    async function run(sha256Hash: unknown, withQuery = false) {
+      const server = new ApolloServer({
+        typeDefs: 'type Query { hello: String }',
+        resolvers: { Query: { hello: () => 'world' } },
+      });
+      await server.start();
+      const response = await server.executeOperation({
+        ...(withQuery && { query }),
+        extensions: { persistedQuery: { version: 1, sha256Hash } },
+      });
+      await server.stop();
+      return {
+        status: response.http.status,
+        result: singleResult(response.body),
+      };
+    }
+
+    it.each([
+      ['an array containing a valid hash', [hash]],
+      ['an object', {}],
+      ['a number', 123],
+      ['null', null],
+      ['a hash of the wrong length', hash.slice(1)],
+      ['a non-hex string of the right length', 'g'.repeat(64)],
+    ])('rejects %s with a 400', async (_description, sha256Hash) => {
+      const { status, result } = await run(sha256Hash);
+      expect(status).toBe(400);
+      expect(result.errors).toMatchObject([
+        {
+          message:
+            'Persisted query `sha256Hash` must be a 64-character hexadecimal string',
+          extensions: { code: 'BAD_REQUEST' },
+        },
+      ]);
+    });
+
+    it('still reports an unregistered valid hash as not found', async () => {
+      const { result } = await run(hash);
+      expect(result.errors).toMatchObject([
+        { extensions: { code: 'PERSISTED_QUERY_NOT_FOUND' } },
+      ]);
+    });
+
+    it('still accepts a valid hash with its query', async () => {
+      const { status, result } = await run(hash, true);
+      expect(status).toBeUndefined();
+      expect(result).toEqual({ data: { hello: 'world' } });
+    });
   });
 
   it('throws when no schema configuration option is provided', () => {
