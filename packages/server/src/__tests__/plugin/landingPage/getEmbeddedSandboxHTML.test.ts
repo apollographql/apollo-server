@@ -237,4 +237,24 @@ describe('Landing Page Config HTML', () => {
       "
     `);
   });
+
+  it("escapes every <, >, & and ' in the config, not just the first", () => {
+    const html = getEmbeddedSandboxHTML(
+      cdnVersion,
+      {
+        document: "query Q { a } # <b> & 'x' </script> <i>",
+        headers: { 'x-a': '<1>', 'x-b': '<2>' },
+        embed: true,
+      },
+      apolloServerVersion,
+      'nonce',
+    );
+    expect(html).toContain(
+      '\\u003cb\\u003e \\u0026 \\u0027x\\u0027 \\u003c/script\\u003e \\u003ci\\u003e',
+    );
+    expect(html).toContain('\\u003c1\\u003e');
+    expect(html).toContain('\\u003c2\\u003e');
+    expect(html).not.toContain('</script> <i>');
+    expect(html).not.toContain('<1>');
+  });
 });

@@ -14,10 +14,10 @@ import type {
 // of encodeConfig for the main landing page.)
 function getConfigStringForHtml(config: object) {
   return JSON.stringify(config)
-    .replace('<', '\\u003c')
-    .replace('>', '\\u003e')
-    .replace('&', '\\u0026')
-    .replace("'", '\\u0027');
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/'/g, '\\u0027');
 }
 
 export const getEmbeddedExplorerHTML = (
