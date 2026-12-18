@@ -1,4 +1,5 @@
 import type { Logger } from '@apollo/utils.logger';
+import { mapAsyncIterable } from './utils/mapAsyncIterable.js';
 import type {
   BaseContext,
   GraphQLRequest,
@@ -393,10 +394,17 @@ export async function runHttpQuery<TContext extends BaseContext>({
   };
 }
 
-async function* writeMultipartBody(
+// An integration that can't send a chunked response (say, a serverless
+// platform without streaming) is told to call `return()` on the body's
+// iterator before it responds with its own error, so that the operation's
+// `@stream` sources get closed. That has to work before the first `next()`,
+// which rules out an `async function*` (see mapAsyncIterable): the subsequent
+// results are mapped with mapAsyncIterable, and the initial result's chunk is
+// put in front of them by a wrapper that forwards closing in the same way.
+function writeMultipartBody(
   initialResult: FormattedInitialIncrementalExecutionResult,
   subsequentResults: AsyncIterable<FormattedSubsequentIncrementalExecutionResult>,
-): AsyncGenerator<string> {
+): AsyncGenerator<string, void, void> {
   // Note: we assume in this function that every result other than the last has
   // hasNext=true and the last has hasNext=false. That is, we choose which kind
   // of delimiter to place at the end of each block based on the contents of the
@@ -404,16 +412,51 @@ async function* writeMultipartBody(
   // we want to write the delimiter as soon as each block is done (so the client
   // can parse it immediately) but we may not know whether a general async
   // iterator is finished until we do async work.
+  return prependToAsyncIterable(
+    `\r\n---\r\ncontent-type: application/json; charset=utf-8\r\n\r\n${JSON.stringify(
+      initialResult,
+    )}\r\n---${initialResult.hasNext ? '' : '--'}\r\n`,
+    mapAsyncIterable(
+      subsequentResults,
+      async (result) =>
+        `content-type: application/json; charset=utf-8\r\n\r\n${JSON.stringify(
+          result,
+        )}\r\n---${result.hasNext ? '' : '--'}\r\n`,
+    ),
+  );
+}
 
-  yield `\r\n---\r\ncontent-type: application/json; charset=utf-8\r\n\r\n${JSON.stringify(
-    initialResult,
-  )}\r\n---${initialResult.hasNext ? '' : '--'}\r\n`;
-
-  for await (const result of subsequentResults) {
-    yield `content-type: application/json; charset=utf-8\r\n\r\n${JSON.stringify(
-      result,
-    )}\r\n---${result.hasNext ? '' : '--'}\r\n`;
-  }
+// Yields `first`, then everything from `rest`. Closing it closes `rest`, even
+// before the first `next()`.
+function prependToAsyncIterable<T>(
+  first: T,
+  rest: AsyncGenerator<T, void, void>,
+): AsyncGenerator<T, void, void> {
+  let state: 'first' | 'rest' | 'done' = 'first';
+  const prepended: AsyncGenerator<T, void, void> = {
+    [Symbol.asyncIterator]: () => prepended,
+    [Symbol.asyncDispose]: () => prepended.return().then(() => undefined),
+    async next() {
+      switch (state) {
+        case 'first':
+          state = 'rest';
+          return { done: false, value: first };
+        case 'rest':
+          return rest.next();
+        case 'done':
+          return { done: true, value: undefined };
+      }
+    },
+    return() {
+      state = 'done';
+      return rest.return();
+    },
+    throw(error) {
+      state = 'done';
+      return rest.throw(error);
+    },
+  };
+  return prepended;
 }
 
 // See https://github.com/facebook/graphql/pull/384 for why
