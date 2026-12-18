@@ -24,6 +24,8 @@ import {
   InMemoryLRUCache,
   type KeyValueCache,
 } from '@apollo/utils.keyvaluecache';
+import http from 'http';
+import { setTimeout as sleep } from 'timers/promises';
 import superagent, { type HTTPError } from 'superagent';
 import request from 'supertest';
 import type {
@@ -258,6 +260,35 @@ const schema = new GraphQLSchema({
   query: queryType,
   mutation: mutationType,
 });
+
+// A request made with Node's own `http` module, for the handful of tests that
+// need something supertest won't send (no content-type header at all, or a
+// connection we destroy mid-response).
+function rawHttpRequest(
+  url: string,
+  options: {
+    method: string;
+    headers?: Record<string, string>;
+    body?: string;
+  },
+): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      url,
+      { method: options.method, headers: options.headers },
+      (res) => {
+        let text = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => {
+          text += chunk;
+        });
+        res.on('end', () => resolve({ status: res.statusCode!, text }));
+      },
+    );
+    req.on('error', reject);
+    req.end(options.body);
+  });
+}
 
 export function defineIntegrationTestSuiteHttpServerTests(
   runner: IntegrationTestRunner,
@@ -679,6 +710,113 @@ export function defineIntegrationTestSuiteHttpServerTests(
           .query(query);
         expect(res.status).toEqual(200);
         expect(res.body.data).toEqual(expected);
+      });
+
+      describe('POST bodies with a content-type other than application/json', () => {
+        // The building-integrations docs tell integrations to parse
+        // application/json bodies only; this checks that they do.
+        let testStringResolver: Mock<() => string>;
+        async function createAppWithSpy(): Promise<string> {
+          testStringResolver = fn(() => 'it works');
+          return createApp({
+            typeDefs: 'type Query { testString: String }',
+            resolvers: { Query: { testString: testStringResolver } },
+          });
+        }
+        const jsonBody = JSON.stringify({ query: '{ testString }' });
+
+        it.each([
+          ['application/graphql'],
+          ['application/octet-stream'],
+          ['message/foo'],
+        ])(
+          'does not execute a POST with content-type %s',
+          async (contentType) => {
+            const url = await createAppWithSpy();
+            const res = await rawHttpRequest(url, {
+              method: 'POST',
+              headers: { 'content-type': contentType },
+              body: jsonBody,
+            });
+            expect(res.status).toBeGreaterThanOrEqual(400);
+            expect(res.status).toBeLessThan(500);
+            expect(testStringResolver).not.toHaveBeenCalled();
+          },
+        );
+
+        // CSRF prevention would reject these on its own; the preflight header
+        // gets them past it so that it's the integration's parsing being
+        // tested. (The same goes for text/plain, tested above.)
+        it.each([
+          ['application/x-www-form-urlencoded', 'query=%7B%20testString%20%7D'],
+          [
+            'multipart/form-data; boundary=xyz',
+            '--xyz\r\ncontent-disposition: form-data; name="query"\r\n\r\n{ testString }\r\n--xyz--\r\n',
+          ],
+          [undefined, jsonBody],
+        ])(
+          'does not execute a preflighted POST with content-type %s',
+          async (contentType, body) => {
+            const url = await createAppWithSpy();
+            const res = await rawHttpRequest(url, {
+              method: 'POST',
+              headers: {
+                'apollo-require-preflight': 't',
+                ...(contentType === undefined
+                  ? {}
+                  : { 'content-type': contentType }),
+              },
+              body,
+            });
+            expect(res.status).toBeGreaterThanOrEqual(400);
+            expect(res.status).toBeLessThan(500);
+            expect(testStringResolver).not.toHaveBeenCalled();
+          },
+        );
+
+        it('executes a POST with content-type application/json and a charset parameter', async () => {
+          const url = await createAppWithSpy();
+          const res = await rawHttpRequest(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json; charset=utf-8' },
+            body: jsonBody,
+          });
+          expect(res.status).toEqual(200);
+          expect(JSON.parse(res.text)).toEqual({
+            data: { testString: 'it works' },
+          });
+        });
+      });
+
+      it.each([['[::1]:3000'], ['']])(
+        'can handle a GET request with host header %p',
+        async (host) => {
+          // An integration that builds a URL from the host header (say, to
+          // read the query string) has to cope with hosts that `new URL`
+          // rejects as a hostname on its own.
+          const app = await createApp();
+          const res = await request(app)
+            .get('/')
+            .set('host', host)
+            .set('apollo-require-preflight', 't')
+            .query({ query: '{ testString }' });
+          expect(res.status).toEqual(200);
+          expect(res.body.data).toEqual({ testString: 'it works' });
+        },
+      );
+
+      it('decodes GET query parameters exactly once', async () => {
+        const app = await createApp();
+        const echo = '100% sure, 1+1=2, %41 & more';
+        const res = await request(app)
+          .get('/')
+          .set('apollo-require-preflight', 't')
+          .query({
+            query: 'query test($echo: String){ testArgument(echo: $echo) }',
+            variables: JSON.stringify({ echo }),
+          });
+        expect(res.status).toEqual(200);
+        expect(res.body.data).toEqual({ testArgument: `hello ${echo}` });
       });
 
       it('can handle a basic GET request', async () => {
@@ -2497,6 +2635,81 @@ content-type: application/json; charset=utf-8\r
 {"hasNext":false,"incremental":[{"id":"0","data":{"barrierString":"we waited"}}],"completed":[{"id":"0"}]}\r
 -----\r
 `);
+        });
+
+        it('closes @stream sources when the client disconnects mid-response', async () => {
+          // The integration is expected to abort the request's signal when
+          // the client goes away, which is how Apollo Server learns to stop
+          // execution and close the operation's @stream sources.
+          let yielded = 0;
+          const sourceCleanedUp = resolvable();
+          const app = await createApp({
+            typeDefs: `#graphql
+              directive @stream(if: Boolean! = true, label: String, initialCount: Int! = 0) on FIELD
+              type Query {
+                testStrings: [String]
+              }
+            `,
+            resolvers: {
+              Query: {
+                testStrings: async function* () {
+                  try {
+                    while (true) {
+                      yield `item ${yielded++}`;
+                      await new Promise((resolve) => setTimeout(resolve, 10));
+                    }
+                  } finally {
+                    sourceCleanedUp.resolve();
+                  }
+                },
+              },
+            },
+          });
+          await new Promise<void>((resolve, reject) => {
+            const req = http.request(
+              app,
+              {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  accept: 'multipart/mixed; incrementalSpec=v0.2',
+                },
+              },
+              (res) => {
+                res.setEncoding('utf8');
+                let text = '';
+                res.on('data', (chunk) => {
+                  text += chunk;
+                  if (text.includes('"item 0"')) {
+                    // Hang up as soon as the initial result has arrived,
+                    // while the stream source is still producing.
+                    req.destroy();
+                    resolve();
+                  }
+                });
+                res.on('end', () =>
+                  reject(new Error('response ended before the initial result')),
+                );
+              },
+            );
+            req.on('error', reject);
+            req.end(
+              JSON.stringify({
+                query: '{ testStrings @stream(initialCount: 1) }',
+              }),
+            );
+          });
+          await Promise.race([
+            sourceCleanedUp,
+            sleep(2000, undefined, { ref: false }).then(() => {
+              throw new Error(
+                'the @stream source was not closed after the client disconnected',
+              );
+            }),
+          ]);
+          const yieldedAtCleanup = yielded;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          expect(yielded).toBe(yieldedAtCleanup);
         });
 
         it('completes pending parts with REQUEST_ABORTED when a plugin aborts the request after the first payload', async () => {
