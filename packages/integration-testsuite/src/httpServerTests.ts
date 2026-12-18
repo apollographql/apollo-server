@@ -2564,6 +2564,64 @@ content-type: application/json; charset=utf-8\r
       },
     );
 
+    (options.noIncrementalDelivery ? describe : describe.skip)(
+      'incremental delivery (not supported by this integration)',
+      () => {
+        it('closes @stream sources when refusing to send a chunked response', async () => {
+          // An operation that uses @stream or @defer is valid and executes
+          // like any other, so an integration that can't stream still gets a
+          // chunked body from Apollo Server. Before responding with its own
+          // error, it should call `return()` on the body's iterator, which
+          // closes the operation's @stream sources.
+          const sourceCleanedUp = resolvable();
+          const app = await createApp({
+            typeDefs: `#graphql
+              directive @stream(if: Boolean! = true, label: String, initialCount: Int! = 0) on FIELD
+              type Query {
+                testStrings: [String]
+              }
+            `,
+            resolvers: {
+              Query: {
+                testStrings: async function* () {
+                  try {
+                    yield 'it works';
+                    yield 'it works again';
+                  } finally {
+                    sourceCleanedUp.resolve();
+                  }
+                },
+              },
+            },
+          });
+          // Whatever the integration answers (or if it drops the connection)
+          // is its business; what matters here is the cleanup.
+          await request(app)
+            .post('/')
+            .set('accept', 'multipart/mixed; incrementalSpec=v0.2')
+            .send({ query: '{ testStrings @stream(initialCount: 1) }' })
+            .then(
+              () => undefined,
+              () => undefined,
+            );
+          await Promise.race([
+            sourceCleanedUp,
+            new Promise((_, reject) =>
+              setTimeout(
+                () =>
+                  reject(
+                    new Error(
+                      'the @stream source was not closed after the integration refused to send a chunked response',
+                    ),
+                  ),
+                2000,
+              ),
+            ),
+          ]);
+        });
+      },
+    );
+
     describe('Persisted Queries', () => {
       const query = '{testString}';
       const query2 = '{ testString }';
