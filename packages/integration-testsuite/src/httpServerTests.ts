@@ -25,6 +25,7 @@ import {
   type KeyValueCache,
 } from '@apollo/utils.keyvaluecache';
 import http from 'http';
+import { setTimeout as sleep } from 'timers/promises';
 import superagent, { type HTTPError } from 'superagent';
 import request from 'supertest';
 import type {
@@ -286,26 +287,6 @@ function rawHttpRequest(
     );
     req.on('error', reject);
     req.end(options.body);
-  });
-}
-
-function withTimeout<T>(
-  promise: Promise<T>,
-  ms: number,
-  message: string,
-): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), ms);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
   });
 }
 
@@ -2718,11 +2699,14 @@ content-type: application/json; charset=utf-8\r
               }),
             );
           });
-          await withTimeout(
+          await Promise.race([
             sourceCleanedUp,
-            2000,
-            'the @stream source was not closed after the client disconnected',
-          );
+            sleep(2000, undefined, { ref: false }).then(() => {
+              throw new Error(
+                'the @stream source was not closed after the client disconnected',
+              );
+            }),
+          ]);
           const yieldedAtCleanup = yielded;
           await new Promise((resolve) => setTimeout(resolve, 50));
           expect(yielded).toBe(yieldedAtCleanup);
