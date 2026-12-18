@@ -24,8 +24,8 @@
     "prettier-check": "prettier -v && prettier --check .",
     "prettier-fix": "prettier -v && prettier --write .",
     "spell-check": "cspell lint '**' '.changeset/**' --no-progress || (echo 'Add any real words to cspell-dict.txt.'; exit 1)",
-    "changeset-publish": "npm run compile && changeset publish",
-    "changeset-check": "changeset status --verbose --since=origin/main",
+    "changeset-publish": "npm run compile && changeset publish --tag v5",
+    "changeset-check": "changeset status --verbose --since=origin/version-5",
     "changeset-version": "changeset version && npm i"
   },
   "workspaces": [
