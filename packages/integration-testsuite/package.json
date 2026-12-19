@@ -43,7 +43,7 @@
     "@apollo/utils.keyvaluecache": "^4.0.0",
     "expect": "^30.5.2",
     "express": "^5.0.0",
-    "graphql-http": "1.23.1",
+    "graphql-http": "1.23.3",
     "graphql-tag": "^2.12.7",
     "jest-mock": "^30.5.2",
     "loglevel": "^1.8.0",
