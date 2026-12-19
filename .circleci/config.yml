@@ -6,21 +6,19 @@ version: 2.1
 orbs:
   secops: apollo/circleci-secops-orb@2.0.7
 
-# changesets/action (release-pr.yml) pushes the "Version Packages" branch through
-# the GitHub API: it commits to a temporary changesets-ghcommit-temp/<branch>
-# branch, moves the real branch to that commit and deletes the temporary one.
-# Building the temporary branch would run every job a second time on the same
-# commit, and the two runs report under the same GitHub status contexts, so a
-# failure on the temporary branch would overwrite a pass. Skip it entirely.
-.skip-changesets-temp-branch: &skip-changesets-temp-branch
-  unless:
-    matches:
-      pattern: "^changesets-ghcommit-temp/.+$"
-      value: << pipeline.git.branch >>
-
 workflows:
   security-scans:
-    <<: *skip-changesets-temp-branch
+    # changesets/action (release-pr.yml) pushes the "Version Packages" branch
+    # through the GitHub API: it commits to a temporary
+    # changesets-ghcommit-temp/<branch> branch, moves the real branch to that
+    # commit and deletes the temporary one. Building the temporary branch would
+    # run every job a second time on the same commit, and the two runs report
+    # under the same GitHub status contexts, so a failure on the temporary
+    # branch would overwrite a pass. Skip it entirely.
+    unless:
+      matches:
+        pattern: "^changesets-ghcommit-temp/.+$"
+        value: << pipeline.git.branch >>
     jobs:
       - secops/gitleaks:
           context:
