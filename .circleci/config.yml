@@ -86,25 +86,6 @@ jobs:
       - setup-node
       - run: npm run lint
 
-  # Ensure that any PR that changes packages has a changeset on it (perhaps
-  # an empty one created with `changeset --empty`).
-  # We run the Changesets job itself on all branches so that we can require
-  # it to pass, but we don't run any steps on the "Version Packages" PRs
-  # themselves.
-  Changesets:
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - run: echo Ensure there is at least one step
-      - unless:
-          condition:
-            matches:
-              pattern: "^changeset-release/.+$"
-              value: << pipeline.git.branch >>
-          steps:
-            - setup-node
-            - run: npm run changeset-check
-
   Spell check:
     docker:
     - image: cimg/base:stable
@@ -141,8 +122,7 @@ jobs:
 # branch, moves the real branch to that commit and deletes the temporary one.
 # Building the temporary branch would run every job a second time on the same
 # commit, and the two runs report under the same GitHub status contexts, so a
-# failure on the temporary branch (where the Changesets job cannot be skipped by
-# name) would overwrite a pass. Skip it entirely.
+# failure on the temporary branch would overwrite a pass. Skip it entirely.
 .skip-changesets-temp-branch: &skip-changesets-temp-branch
   unless:
     matches:
@@ -168,7 +148,6 @@ workflows:
       - Spell check
       - Codegen check
       - Smoke test built package
-      - Changesets
   security-scans:
     <<: *skip-changesets-temp-branch
     jobs:

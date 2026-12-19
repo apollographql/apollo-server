@@ -1,0 +1,42 @@
+name: Changesets
+
+# Ensure that any PR that changes packages has a changeset on it (perhaps an
+# empty one created with `changeset --empty`). A PR that really needs no
+# changeset can carry the `no-changeset-needed` label instead: the job is then
+# skipped, which satisfies the required check. It is also skipped on the
+# "Version Packages" PRs themselves.
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      # So that adding or removing the label re-runs the check.
+      - labeled
+      - unlabeled
+
+jobs:
+  changesets:
+    name: Changesets
+    runs-on: ubuntu-latest
+    if: ${{ !startsWith(github.head_ref, 'changeset-release/') && !contains(github.event.pull_request.labels.*.name, 'no-changeset-needed') }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # `changeset status --since` diffs against the base branch, so it
+          # needs the history.
+          fetch-depth: 0
+
+      - name: Install Node with Mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5
+        with:
+          cache: false
+        env:
+          MISE_LOCKED: "1"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Check for a changeset
+        run: npm run changeset-check
