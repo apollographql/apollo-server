@@ -1,0 +1,42 @@
+name: Set up tools and dependencies
+description: >
+  Installs the tools pinned in .config/mise/config.toml (Node, npm,
+  codecov-cli) with mise, then the npm dependencies. Pass node-version to run
+  against a Node other than the pinned one.
+
+inputs:
+  node-version:
+    description: A Node version to use instead of the pinned one, such as "22".
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install mise
+      uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5
+      with:
+        cache: false
+        # The tools are installed in the next step, after the optional
+        # `mise use`, so that what ends up on PATH is what was installed.
+        install: false
+        export_path: false
+
+    - name: Install tools with mise
+      shell: bash
+      env:
+        NODE_VERSION: ${{ inputs.node-version }}
+      run: |
+        if [ -n "$NODE_VERSION" ]; then
+          mise use "node@$NODE_VERSION"
+        fi
+        mise install --locked
+        mise ls
+        # Put the tools' bin directories on PATH for the following steps.
+        # GITHUB_PATH prepends each line, so the list is reversed to keep
+        # mise's order.
+        mise env --paths | tac >> "$GITHUB_PATH"
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci

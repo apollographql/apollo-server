@@ -1,148 +1,17 @@
 version: 2.1
 
+# CI runs on GitHub Actions (.github/workflows/ci.yml). The security scans stay
+# here because the secops orb needs CircleCI contexts.
+
 orbs:
-  node: circleci/node@5.0.0
   secops: apollo/circleci-secops-orb@2.0.7
-
-commands:
-  setup-node:
-    parameters:
-      node-version:
-        type: string
-        default: ''
-    steps:
-      - checkout:
-          method: full
-      # We can consider using the CircleCI cache to cache Mise and Node, but it tends
-      # to be pretty fast to install.
-      - run:
-          name: Install Mise
-          # Try to install a few times to work around a GitHub Releases issue: https://github.com/jdx/mise/issues/16284#issuecomment-7295644001
-          command: |
-            for i in 1 2 3; do curl https://mise.run | MISE_VERSION=v2026.12.10 sh && break; sleep 5; done
-      - when:
-          condition: << parameters.node-version >>
-          steps:
-          - run: mise use node@<< parameters.node-version >>
-      - run:
-          name: Use Mise to configure the environment
-          command: stty cols 80 && ~/.local/bin/mise install --verbose && mise ls && mise env --shell bash >> "$BASH_ENV" && cat "$BASH_ENV"
-          env:
-            MISE_LOCKED: "1"
-      - node/install-packages:
-          cache-version: node-v<< parameters.node-version >>
-
-  # Forked PRs don't get the token, so skip the upload for them.
-  maybe-upload-coverage:
-    steps:
-      - run:
-          name: "Maybe upload coverage to Codecov"
-          command: |
-              if [ -n "$CODECOV_TOKEN" ]; then
-                codecov-cli upload-process
-              fi
-
-jobs:
-  NodeJS:
-    parameters:
-      node-version:
-        type: string
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - setup-node:
-          node-version: <<parameters.node-version>>
-      - run: npm run test:ci
-      - maybe-upload-coverage
-      - store_test_results:
-          path: junit.xml
-
-  Smoke test built package:
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - setup-node
-      - run: npm run test:smoke
-
-  CommonJS compatibility:
-    docker:
-      - image: cimg/base:stable
-    steps:
-      - setup-node:
-          node-version: '22'
-      - run: npm run check:commonjs
-
-  Prettier:
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - setup-node
-      - run: npm run prettier-check
-
-  ESLint:
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - setup-node
-      - run: npm run lint
-
-  # Ensure that any PR that changes packages has a changeset on it (perhaps
-  # an empty one created with `changeset --empty`).
-  # We run the Changesets job itself on all branches so that we can require
-  # it to pass, but we don't run any steps on the "Version Packages" PRs
-  # themselves.
-  Changesets:
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - run: echo Ensure there is at least one step
-      - unless:
-          condition:
-            matches:
-              pattern: "^changeset-release/.+$"
-              value: << pipeline.git.branch >>
-          steps:
-            - setup-node
-            - run: npm run changeset-check
-
-  Spell check:
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - setup-node
-      - run: npm run spell-check
-
-  Codegen check:
-    docker:
-    - image: cimg/base:stable
-    steps:
-      - setup-node
-      - run: npm run codegen-check
-
-  # We make CI fail if any file contains FIX and ME right next to each other.
-  # This means that when working on a big PR, you can throw in notes that you
-  # are forced to come back to before merging the PR.  Note that we don't block
-  # the tarball or publish steps on this, since you may want to try out builds
-  # on branches that still contain unresolved problems. In order for this file
-  # to not cause this job to fail, we obfuscate the target string by encoding
-  # the last letter in in hex (\x45 = E).
-  "Check for FIXM\x45":
-    docker:
-    - image: cimg/base:stable
-    steps:
-    - checkout
-    - run:
-        name: "Check for FIXM\x45"
-        # ! means this fails if git grep succeeds, ie if there are any matches
-        command: "! git grep FIXM\x45"
 
 # changesets/action (release-pr.yml) pushes the "Version Packages" branch through
 # the GitHub API: it commits to a temporary changesets-ghcommit-temp/<branch>
 # branch, moves the real branch to that commit and deletes the temporary one.
 # Building the temporary branch would run every job a second time on the same
 # commit, and the two runs report under the same GitHub status contexts, so a
-# failure on the temporary branch (where the Changesets job cannot be skipped by
-# name) would overwrite a pass. Skip it entirely.
+# failure on the temporary branch would overwrite a pass. Skip it entirely.
 .skip-changesets-temp-branch: &skip-changesets-temp-branch
   unless:
     matches:
@@ -150,25 +19,6 @@ jobs:
       value: << pipeline.git.branch >>
 
 workflows:
-  Build:
-    <<: *skip-changesets-temp-branch
-    jobs:
-      - NodeJS:
-          name: NodeJS << matrix.node-version >>
-          matrix:
-            parameters:
-              node-version:
-                - "22"
-                - "24"
-                - "26"
-      - "Check for FIXM\x45"
-      - CommonJS compatibility
-      - Prettier
-      - ESLint
-      - Spell check
-      - Codegen check
-      - Smoke test built package
-      - Changesets
   security-scans:
     <<: *skip-changesets-temp-branch
     jobs:
