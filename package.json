@@ -37,7 +37,7 @@
     "npm": ">=8.19.2"
   },
   "devDependencies": {
-    "@apollo/client": "4.3.11",
+    "@apollo/client": "4.3.12",
     "@apollo/gateway": "2.14.5",
     "@apollo/subgraph": "2.17.1",
     "@apollo/utils.createhash": "3.0.1",
@@ -73,7 +73,7 @@
     "lodash.sumby": "4.6.0",
     "nock": "15.0.7",
     "prettier": "3.10.3",
-    "rollup": "5.0.2",
+    "rollup": "5.0.4",
     "supertest": "7.3.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
