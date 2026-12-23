@@ -11,6 +11,6 @@
     "@types/jest": "30.0.0",
     "@types/make-fetch-happen": "10.0.4",
     "jest": "30.5.2",
-    "rollup": "5.1.0"
+    "rollup": "5.2.0"
   }
 }
