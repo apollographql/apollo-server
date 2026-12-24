@@ -1,5 +1,11 @@
 # @apollo/server
 
+## 6.0.2
+
+### Patch Changes
+
+- [#8343](https://github.com/apollographql/apollo-server/pull/8343) [`4a30c12`](https://github.com/apollographql/apollo-server/commit/4a30c12993401f9776db5888590f2adeb3c4a861) Thanks [@glasser](https://github.com/glasser)! - Calling `return()` on a chunked response body's `asyncIterator` before reading from it now closes the operation's `@stream` sources. This is what an integration that can't send streaming responses should do with a chunked body before responding with its own error, and the integration test suite now checks for it when given `noIncrementalDelivery: true`.
+
 ## 6.0.1
 
 ### Patch Changes
