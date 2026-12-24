@@ -1,5 +1,15 @@
 # @apollo/server-integration-testsuite
 
+## 6.0.2
+
+### Patch Changes
+
+- [#8345](https://github.com/apollographql/apollo-server/pull/8345) [`e726859`](https://github.com/apollographql/apollo-server/commit/e726859fd5b05200d40282d2a0c7e33b2bec48e4) Thanks [@glasser](https://github.com/glasser)! - The integration test suite now also checks that an integration only executes a `POST` whose content-type is `application/json` (not one of the CORS-safelisted types, not a missing content-type, and not other types either), accepts `application/json` with a charset parameter, handles IPv6-literal and empty `host` headers, decodes `GET` query parameters exactly once, and closes `@stream` sources when the client disconnects mid-response.
+
+- [#8343](https://github.com/apollographql/apollo-server/pull/8343) [`4a30c12`](https://github.com/apollographql/apollo-server/commit/4a30c12993401f9776db5888590f2adeb3c4a861) Thanks [@glasser](https://github.com/glasser)! - Calling `return()` on a chunked response body's `asyncIterator` before reading from it now closes the operation's `@stream` sources. This is what an integration that can't send streaming responses should do with a chunked body before responding with its own error, and the integration test suite now checks for it when given `noIncrementalDelivery: true`.
+- Updated dependencies [[`4a30c12`](https://github.com/apollographql/apollo-server/commit/4a30c12993401f9776db5888590f2adeb3c4a861)]:
+  - @apollo/server@6.0.2
+
 ## 6.0.1
 
 ### Patch Changes
