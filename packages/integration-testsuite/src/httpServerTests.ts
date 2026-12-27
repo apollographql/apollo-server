@@ -2375,6 +2375,9 @@ export function defineIntegrationTestSuiteHttpServerTests(
         it.each([
           [undefined, noMultipart],
           ['application/json', noMultipart],
+          // A wildcard doesn't state `incrementalSpec=v0.2`.
+          ['*/*', noMultipart],
+          ['*/*, multipart/mixed; incrementalSpec=v0.2; q=0', noMultipart],
           ['multipart/mixed', wrongMultipart],
           ['multipart/mixed, application/json', wrongMultipart],
           ['multipart/mixed; incrementalSpec=v0.1', wrongMultipart],
@@ -2498,6 +2501,10 @@ export function defineIntegrationTestSuiteHttpServerTests(
           [
             'multipart/mixed; deferSpec=20220824;q=1, multipart/mixed; incrementalSpec=v0.2;q=0.5',
           ],
+          // The same goes for clients that prefer something else that can't carry
+          // an incremental response.
+          ['*/*, multipart/mixed; incrementalSpec=v0.2; q=0.5'],
+          ['multipart/mixed, multipart/mixed; incrementalSpec=v0.2; q=0.5'],
         ])('basic @defer working with accept: %s', async (accept) => {
           const app = await createApp({ typeDefs, resolvers });
           const res = await request(app)
