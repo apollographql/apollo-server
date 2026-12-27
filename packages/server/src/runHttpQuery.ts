@@ -54,11 +54,16 @@ function searchParamIfSpecifiedOnce(
   }
 }
 
+// The GraphQL over HTTP spec treats an empty optional parameter as not specified.
+function optionalSearchParam(searchParams: URLSearchParams, paramName: string) {
+  return searchParamIfSpecifiedOnce(searchParams, paramName) || undefined;
+}
+
 function jsonParsedSearchParamIfSpecifiedOnce(
   searchParams: URLSearchParams,
   fieldName: string,
 ): Record<string, unknown> | undefined {
-  const value = searchParamIfSpecifiedOnce(searchParams, fieldName);
+  const value = optionalSearchParam(searchParams, fieldName);
   if (value === undefined) {
     return undefined;
   }
@@ -217,10 +222,7 @@ export async function runHttpQuery<TContext extends BaseContext>({
 
       graphQLRequest = {
         query: searchParamIfSpecifiedOnce(searchParams, 'query'),
-        operationName: searchParamIfSpecifiedOnce(
-          searchParams,
-          'operationName',
-        ),
+        operationName: optionalSearchParam(searchParams, 'operationName'),
         variables: jsonParsedSearchParamIfSpecifiedOnce(
           searchParams,
           'variables',

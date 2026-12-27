@@ -987,6 +987,23 @@ export function defineIntegrationTestSuiteHttpServerTests(
         );
       });
 
+      it('treats empty optional search parameters as not specified', async () => {
+        const app = await createApp();
+        for (const params of [
+          { operationName: '' },
+          { variables: '' },
+          { extensions: '' },
+          { operationName: '', variables: '', extensions: '' },
+        ]) {
+          const res = await request(app)
+            .get('/')
+            .set('apollo-require-preflight', 't')
+            .query({ query: '{ testString }', ...params });
+          expect(res.status).toEqual(200);
+          expect(res.body).toEqual({ data: { testString: 'it works' } });
+        }
+      });
+
       it('can handle a GET request with variables', async () => {
         const app = await createApp();
         const query = {
