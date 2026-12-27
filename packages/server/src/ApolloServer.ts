@@ -1137,6 +1137,7 @@ export class ApolloServer<in out TContext extends BaseContext = BaseContext> {
     return {
       status: httpFromErrors.status ?? 500,
       headers: new HeaderMap([
+        ['cache-control', 'no-store'],
         ...httpFromErrors.headers,
         [
           'content-type',

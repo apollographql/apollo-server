@@ -471,6 +471,7 @@ describe('ApolloServer start', () => {
       ",
         },
         "headers": Map {
+          "cache-control" => "no-store",
           "content-type" => "application/json; charset=utf-8",
         },
         "status": 500,
@@ -486,6 +487,7 @@ describe('ApolloServer start', () => {
       ",
         },
         "headers": Map {
+          "cache-control" => "no-store",
           "content-type" => "application/json; charset=utf-8",
         },
         "status": 500,
