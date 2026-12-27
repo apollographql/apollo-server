@@ -67,7 +67,7 @@ If you have enabled HTTP batching, you can send a batch of queries in a single `
 
 If you send a batched request, Apollo Server responds with a corresponding array of GraphQL responses.
 
-> Note: If multiple operations in a request try to set the same HTTP response header ([via error extensions or plugins](../data/errors#setting-http-status-code-and-headers)), headers from later operations will take precedence on a per-header basis.
+> Note: If multiple operations in a request try to set the same HTTP response header ([via error extensions or plugins](../data/errors#setting-http-status-code-and-headers)), the value from the operation that sets it last takes precedence. Operations in a batch run in parallel, so this doesn't depend on their order in the array.
 
 ## GET requests
 
