@@ -308,18 +308,23 @@ export async function runHttpQuery<TContext extends BaseContext>({
   // behavior if anything has changed).
   const acceptHeader = httpRequest.headers.get('accept');
   const negotiator = new Negotiator({ headers: { accept: acceptHeader } });
-  const preferredMediaType = negotiator.mediaType([
-    // mediaType() will return the first one that matches, so if the client
-    // doesn't include the incrementalSpec parameter it will match this one
-    // here, which isn't good enough.
-    MEDIA_TYPES.MULTIPART_MIXED_NO_INCREMENTAL_SPEC,
-    MEDIA_TYPES.MULTIPART_MIXED_INCREMENTAL,
-  ]);
+  // The incremental response is the only one we can send for this operation, so
+  // we send it to any client that states that it accepts it, even one that
+  // would rather have something else. Check each media range on its own: over
+  // the whole header, one without `incrementalSpec` (such as `*/*`) can outrank
+  // it.
+  const acceptsIncrementalSpec = acceptHeader?.split(',').some(
+    (mediaRange) =>
+      // mediaType() will return the first one that matches, so if the range
+      // doesn't include the incrementalSpec parameter it will match the first
+      // one here, which isn't good enough.
+      new Negotiator({ headers: { accept: mediaRange } }).mediaType([
+        MEDIA_TYPES.MULTIPART_MIXED_NO_INCREMENTAL_SPEC,
+        MEDIA_TYPES.MULTIPART_MIXED_INCREMENTAL,
+      ]) === MEDIA_TYPES.MULTIPART_MIXED_INCREMENTAL,
+  );
 
-  if (
-    !acceptHeader ||
-    preferredMediaType !== MEDIA_TYPES.MULTIPART_MIXED_INCREMENTAL
-  ) {
+  if (!acceptsIncrementalSpec) {
     // The client ran an operation that would yield multiple parts, but didn't
     // specify `accept: multipart/mixed; incrementalSpec=v0.2`. We return an
     // error, worded by what the client did ask for.
@@ -337,7 +342,9 @@ export async function runHttpQuery<TContext extends BaseContext>({
       // here, to word the error for a client that accepts the legacy format
       // but not v0.2 (and not `multipart/mixed` without a parameter, which
       // gets the next message instead).
-      preferredMediaType === undefined &&
+      negotiator.mediaType([
+        MEDIA_TYPES.MULTIPART_MIXED_NO_INCREMENTAL_SPEC,
+      ]) === undefined &&
       negotiator.mediaType([MEDIA_TYPES.MULTIPART_MIXED_LEGACY_DEFER_SPEC]) ===
         MEDIA_TYPES.MULTIPART_MIXED_LEGACY_DEFER_SPEC
     ) {
@@ -380,7 +387,7 @@ export async function runHttpQuery<TContext extends BaseContext>({
 
   graphQLResponse.http.headers.set(
     'content-type',
-    `multipart/mixed; boundary="-"; ${preferredMediaType.replace('multipart/mixed; ', '')}`,
+    'multipart/mixed; boundary="-"; incrementalSpec=v0.2',
   );
   return {
     ...graphQLResponse.http,
