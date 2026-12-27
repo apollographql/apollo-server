@@ -987,6 +987,43 @@ export function defineIntegrationTestSuiteHttpServerTests(
         );
       });
 
+      it.each(['operationName', 'variables', 'extensions'])(
+        'treats an empty %s search parameter as not specified',
+        async (paramName) => {
+          const app = await createApp();
+          const res = await request(app)
+            .get('/')
+            .set('apollo-require-preflight', 't')
+            .query({ query: '{ testString }', [paramName]: '' });
+          expect(res.status).toEqual(200);
+          expect(res.body).toEqual({ data: { testString: 'it works' } });
+        },
+      );
+
+      it('rejects a GET request with an empty query search parameter', async () => {
+        const app = await createApp();
+        const res = await request(app)
+          .get('/')
+          .set('apollo-require-preflight', 't')
+          .query({ query: '' });
+        expect(res.status).toEqual(400);
+        expect(res.text).toMatch('non-empty `query`');
+      });
+
+      it('looks up a persisted query when the query search parameter is empty', async () => {
+        const app = await createApp();
+        const res = await request(app)
+          .get('/')
+          .set('apollo-require-preflight', 't')
+          .query({
+            query: '',
+            extensions: JSON.stringify({
+              persistedQuery: { version: 1, sha256Hash: 'a'.repeat(64) },
+            }),
+          });
+        expect(res.body.errors[0].message).toEqual('PersistedQueryNotFound');
+      });
+
       it('can handle a GET request with variables', async () => {
         const app = await createApp();
         const query = {

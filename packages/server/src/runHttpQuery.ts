@@ -46,7 +46,8 @@ function searchParamIfSpecifiedOnce(
     case 0:
       return undefined;
     case 1:
-      return values[0];
+      // The GraphQL over HTTP spec treats an empty parameter as unspecified.
+      return values[0] || undefined;
     default:
       throw new BadRequestError(
         `The '${paramName}' search parameter may only be specified once.`,
