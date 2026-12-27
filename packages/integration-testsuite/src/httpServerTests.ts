@@ -1336,6 +1336,53 @@ export function defineIntegrationTestSuiteHttpServerTests(
         });
       });
 
+      it('cache-control set to no-store for an invalid request', async () => {
+        const app = await createApp({ schema });
+        const res = await request(app).post('/').send({ variables: 'invalid' });
+        expect(res.status).toEqual(400);
+        expect(res.headers['cache-control']).toBe('no-store');
+      });
+
+      it('cache-control set to no-store when the context function fails', async () => {
+        const app = await createApp(
+          { schema },
+          {
+            context: async () => {
+              throw new Error('no context');
+            },
+          },
+        );
+        const res = await request(app)
+          .get('/')
+          .set('apollo-require-preflight', 't')
+          .query({ query: '{ testString }' });
+        expect(res.status).toEqual(500);
+        expect(res.headers['cache-control']).toBe('no-store');
+      });
+
+      it('cache-control from an error is not replaced with no-store', async () => {
+        const app = await createApp(
+          { schema },
+          {
+            context: async () => {
+              throw new GraphQLError('try again later', {
+                extensions: {
+                  http: {
+                    status: 503,
+                    headers: new HeaderMap([['cache-control', 'max-age=5']]),
+                  },
+                },
+              });
+            },
+          },
+        );
+        const res = await request(app)
+          .post('/')
+          .send({ query: '{ testString }' });
+        expect(res.status).toEqual(503);
+        expect(res.headers['cache-control']).toBe('max-age=5');
+      });
+
       it('cache-control set with dynamic hint', async () => {
         const app = await createApp({
           schema,
