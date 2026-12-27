@@ -263,7 +263,15 @@ export async function runHttpQuery<TContext extends BaseContext>({
     if (!graphQLResponse.http.headers.get('content-type')) {
       // If we haven't already set the content-type (via a plugin or something),
       // decide which content-type to use based on the accept header.
-      const contentType = chooseContentTypeForSingleResultResponse(httpRequest);
+      let contentType = chooseContentTypeForSingleResultResponse(httpRequest);
+      if (
+        contentType === null &&
+        graphQLResponse.body.singleResult.errors &&
+        (graphQLResponse.http.status ?? 200) >= 400
+      ) {
+        // Report the original error instead of hiding it behind a 406.
+        contentType = MEDIA_TYPES.APPLICATION_JSON;
+      }
       if (contentType === null) {
         throw new BadRequestError(
           `An 'accept' header was provided for this request which does not accept ` +

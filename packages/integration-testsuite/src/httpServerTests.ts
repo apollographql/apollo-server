@@ -919,6 +919,24 @@ export function defineIntegrationTestSuiteHttpServerTests(
         );
       });
 
+      it.each([
+        ['mutation { testMutation(echo: "ping") }', 405],
+        ['{ unknownField }', 400],
+      ])(
+        'keeps the error status of %s when the client does not accept JSON',
+        async (query, status) => {
+          const app = await createApp({ schema });
+          const res = await request(app)
+            .get('/')
+            .set('apollo-require-preflight', 't')
+            .set('accept', 'image/png')
+            .query({ query });
+          expect(res.status).toEqual(status);
+          expect(res.headers['content-type']).toMatch(/^application\/json/);
+          expect(res.body.errors).toHaveLength(1);
+        },
+      );
+
       it('throws error if trying to use mutation with fragment using GET request', async () => {
         didEncounterErrors = fn();
         const app = await createApp({
