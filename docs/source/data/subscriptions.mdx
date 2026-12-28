@@ -507,6 +507,8 @@ useServer(
 );
 ```
 
+If you authenticate with cookies, use `onConnect` to [validate the connection's `Origin`](#validating-the-websocket-origin).
+
 For more examples of using `onConnect` and `onDisconnect`, see the [`graphql-ws` recipes documentation](https://the-guild.dev/graphql/ws/recipes).
 
 ### Example: Authentication with Apollo Client
@@ -567,6 +569,51 @@ useServer(
 ```
 
 To sum up, the example above looks up a user based on the authentication token sent with each subscription request before returning the user object to be used by our resolvers. If no user exists or the lookup otherwise fails, our resolvers can throw an error and the corresponding `subscription` operation is not executed.
+
+> This example authenticates with a token that your client sends explicitly in `connectionParams`. Browsers don't attach that token automatically, so it has a different exposure model than cookie-based authentication. If you want to authenticate subscriptions with cookies, go to [Validating the WebSocket `Origin`](#validating-the-websocket-origin).
+
+### Validating the WebSocket `Origin`
+
+If you authenticate subscriptions with **cookies**, validate the `Origin` header of every incoming WebSocket connection.
+
+When a web page opens a WebSocket connection, the browser sends an `Origin` header that identifies the page's origin. Browsers can also include cookies that apply to your server's domain on that connection. Unlike HTTP requests to your GraphQL endpoint, WebSocket connections aren't subject to [CORS](../security/cors), and Apollo Server's [CSRF prevention](../security/cors#preventing-cross-site-request-forgery-csrf) feature doesn't apply to those kinds of connections. The `cors` middleware only applies to the HTTP route that serves `expressMiddleware`. If your subscription server doesn't check `Origin` and the browser sends the user's cookies, a malicious page that a signed-in user visits might be able to open a WebSocket connection to your server and run operations with that user's cookies.
+
+Whether the browser sends cookies on a cross-site WebSocket connection depends on your cookies' `SameSite` attribute and your users' browsers. For example, browsers that default to `SameSite=Lax` don't send those cookies on a cross-site WebSocket connection. Your server is most likely to be exposed if you use `SameSite=None` cookies, if your users use browsers that don't default to `SameSite=Lax`, or if an untrusted application runs on another subdomain of the same site as your server (an origin that's different from yours but not a different _site_). So, for security purposes, we recommend validating `Origin` rather than relying on cookie settings alone.
+
+To validate `Origin`, compare it to an explicit allowlist of origins that you configure, either in the `onConnect` function of `useServer` or in the `verifyClient` option of the `WebSocketServer` constructor.
+
+> **Don't compare `Origin` to the request's `Host` header.** The `Host` header that your server sees depends on how your reverse proxies and load balancers are configured, which makes the check fragile. Instead, compare `Origin` to an allowlist that you maintain.
+
+This example rejects a connection unless its `Origin` header exactly matches one of the allowed origins. When you use `graphql-ws/use/ws`, you can access the incoming HTTP request, as well as its headers, via `ctx.extra.request`:
+
+```ts
+const allowedOrigins = new Set([
+  'https://app.example.com',
+  'https://admin.example.com',
+]);
+
+useServer(
+  {
+    schema,
+    onConnect: (ctx) => {
+      const origin = ctx.extra.request.headers.origin;
+      if (!origin || !allowedOrigins.has(origin)) {
+        // Returning false closes the connection.
+        // You can also throw an error instead.
+        return false;
+      }
+    },
+  },
+  wsServer,
+);
+```
+
+Alternatively, you can reject disallowed connections before the WebSocket connection is established by passing a [`verifyClient`](https://github.com/websockets/ws/blob/master/doc/ws.md#new-websocketserveroptions-callback) function to the `WebSocketServer` constructor that performs the same check against `info.origin`. However, the `ws` library discourages using `verifyClient` and recommends that you handle the HTTP server's `upgrade` event instead. For more information, go to the [`ws` documentation](https://github.com/websockets/ws#client-authentication).
+
+Keep the following in mind:
+
+- Only browsers reliably send an accurate `Origin` header. A non-browser client can send any `Origin` value, or none at all, so this check doesn't replace authenticating your users.
+- The example rejects connections that have no `Origin` header. If you have legitimate non-browser clients, like server-to-server clients, consider how your server should handle them. For example, you might authenticate those clients with a token instead of a cookie.
 
 ## Production `PubSub` libraries
 
