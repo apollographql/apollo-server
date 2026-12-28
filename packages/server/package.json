@@ -103,7 +103,7 @@
     "loglevel": "^1.6.8",
     "lru-cache": "^11.1.0",
     "negotiator": "^1.0.0",
-    "whatwg-mimetype": "^5.0.0"
+    "whatwg-mimetype": "^6.0.0"
   },
   "peerDependencies": {
     "graphql": "^17.1.0"
