@@ -53,6 +53,39 @@ const server = new ApolloServer({
 
 Available configuration options are listed in each plugin's reference below.
 
+## Content Security Policy
+
+Both default landing pages set their own [Content Security Policy (CSP)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) in a `<meta>` tag. If your server and any proxy in front of it don't send a `Content-Security-Policy` header, you don't need to configure anything.
+
+If you do send that header, the browser enforces both policies, so your header must also permit everything the landing page loads. A strict header such as `default-src 'self'` blocks the page.
+
+The simplest and safest fix is to send your header on your GraphQL operation responses but not on the landing page response. The landing page is the HTML response to a `GET` request with an `accept: text/html` header. If you don't need a landing page, [disable it](#disabling-the-landing-page).
+
+<!-- SCRIBE: Apollo Server team, is this the option to recommend? 'unsafe-inline' also works but weakens the policy. -->
+
+If the landing page response must carry a CSP header, permit these sources:
+
+| Directive | Sources |
+|---|---|
+| `script-src` | `https://apollo-server-landing-page.cdn.apollographql.com` `https://embeddable-sandbox.cdn.apollographql.com` `https://embeddable-explorer.cdn.apollographql.com` `'unsafe-inline'` |
+| `style-src` | `https://apollo-server-landing-page.cdn.apollographql.com` `https://embeddable-sandbox.cdn.apollographql.com` `https://embeddable-explorer.cdn.apollographql.com` `https://fonts.googleapis.com` `'unsafe-inline'` |
+| `font-src` | `https://fonts.gstatic.com` |
+| `img-src` | `https://apollo-server-landing-page.cdn.apollographql.com` |
+| `manifest-src` | `https://apollo-server-landing-page.cdn.apollographql.com` |
+| `frame-src` | `https://sandbox.embed.apollographql.com` `https://explorer.embed.apollographql.com` |
+
+<!-- SCRIBE: Do the hosted Sandbox and Explorer files need anything else, such as `connect-src`? -->
+
+Allowing the domains alone isn't enough, because the page also contains inline scripts and styles. Apollo Server marks them with a nonce that it generates for each page load, so your header can't include it. That's why the preceding table includes `'unsafe-inline'`. Don't add your own nonce or hash to `script-src` or `style-src`, because browsers then ignore `'unsafe-inline'`.
+
+<Caution>
+
+`'unsafe-inline'` weakens your protection against cross-site scripting. If you use it, apply it only to the landing page response.
+
+</Caution>
+
+CORS headers (`Access-Control-*`) don't fix a CSP error.
+
 ## Default non-production landing page
 
 In non-production environments, Apollo Server's landing page is an embedded version of [Apollo Sandbox](/graphos/explorer/sandbox) (served at `http://localhost:4000` by default):
