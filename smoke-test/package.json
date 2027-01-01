@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "graphql": "17.1.0",
+    "graphql": "17.2.0",
     "make-fetch-happen": "16.0.2"
   },
   "devDependencies": {
@@ -11,6 +11,6 @@
     "@types/jest": "30.0.0",
     "@types/make-fetch-happen": "10.0.4",
     "jest": "30.5.2",
-    "rollup": "5.2.0"
+    "rollup": "5.2.1"
   }
 }
